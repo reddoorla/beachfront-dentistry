@@ -281,7 +281,8 @@ test.describe("without JavaScript", () => {
             .locator('[aria-roledescription="slide"]')
             .evaluateAll((slides) => {
               const vw = document.documentElement.clientWidth;
-              for (const s of slides) {
+              // Never the first: it is the slide on show.
+              for (const s of slides.slice(1)) {
                 const r = s.getBoundingClientRect();
                 if (r.left > 0 && r.right > vw + 1)
                   s.toggleAttribute("inert", true);
@@ -300,33 +301,34 @@ test.describe("without JavaScript", () => {
 });
 
 // The server's slider and the hydrated one must be the same boxes: a cell that
-// changes size when the script arrives moves the page under the reader. The
-// first cell is on screen at every width, so it is the one compared.
+// changes size when the script arrives moves the page under the reader. Both
+// pages' sliders are compared, every cell.
 test.describe("a slider's server layout is its hydrated layout", () => {
-  for (const width of [390, 600, 768, 900, 1100, 1440]) {
-    test(`/your-first-visit at ${width}px`, async ({ browser }) => {
-      const boxOf = async (javaScriptEnabled: boolean) => {
-        const context = await browser.newContext({
-          javaScriptEnabled,
-          reducedMotion: "reduce",
-          viewport: { width, height: 800 },
-        });
-        const page = await context.newPage();
-        await gotoLoaded(page, "/your-first-visit", javaScriptEnabled);
-        const boxes = await page
-          .locator('[aria-roledescription="slide"]')
-          .evaluateAll((cells) =>
-            cells.map((c) => {
-              const r = c.getBoundingClientRect();
-              return [r.left, r.width].map(Math.round);
-            }),
-          );
-        await context.close();
-        return boxes;
-      };
-      const server = await boxOf(false);
-      expect(server.length, "the page has a slider").toBeGreaterThan(0);
-      expect(server).toEqual(await boxOf(true));
-    });
-  }
+  for (const path of ["/", "/your-first-visit"])
+    for (const width of [390, 480, 600, 768, 820, 900, 1100, 1440]) {
+      test(`${path} at ${width}px`, async ({ browser }) => {
+        const boxOf = async (javaScriptEnabled: boolean) => {
+          const context = await browser.newContext({
+            javaScriptEnabled,
+            reducedMotion: "reduce",
+            viewport: { width, height: 800 },
+          });
+          const page = await context.newPage();
+          await gotoLoaded(page, path, javaScriptEnabled);
+          const boxes = await page
+            .locator('[aria-roledescription="slide"]')
+            .evaluateAll((cells) =>
+              cells.map((c) => {
+                const r = c.getBoundingClientRect();
+                return [r.left, r.width].map(Math.round);
+              }),
+            );
+          await context.close();
+          return boxes;
+        };
+        const server = await boxOf(false);
+        expect(server.length, "the page has a slider").toBeGreaterThan(0);
+        expect(server).toEqual(await boxOf(true));
+      });
+    }
 });
