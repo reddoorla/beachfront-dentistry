@@ -43,7 +43,7 @@ export function walk(dir, out = []) {
 // text too, and a typo in a link must not block every merge. Any scheme case,
 // plain, JSON-escaped (`http:\\/\\/`) or percent-encoded.
 const BROKEN_ORIGIN =
-  /https?(?::(?:\\?\/){2}|%3A%2F%2F)(?:null|undefined|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?![\w-]|\.\w)[^\s"'<>&\\)]*/gi;
+  /https?(?::(?:\\?\/){2}|%3A%2F%2F)(?:null|undefined|false|NaN|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|%5B%3A%3A1%5D)(?![\w-]|\.\w)[^\s"'<>&\\)]*/gi;
 
 /** The origin of an absolute http(s) URL, or null when it is not one. */
 function originOf(url) {

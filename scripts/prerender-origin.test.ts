@@ -162,6 +162,8 @@ describe("scan: other spellings, and links an editor may type", () => {
     "http://localhost.",
     "&quot;http://127.0.0.1&quot;",
     "https://undefined/x",
+    "https://NaN/x",
+    "http%3A%2F%2F%5B%3A%3A1%5D%3A4173%2Fx",
   ])
     it(`reports ${bad}`, async () => {
       expect(await urlsIn(`<p>${bad}</p>`)).toHaveLength(1);

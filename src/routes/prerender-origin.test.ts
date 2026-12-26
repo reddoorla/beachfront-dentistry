@@ -91,8 +91,7 @@ type Mode = "code" | "block" | "html";
  *  comment (slash-star or <!-- -->) stays open across lines, so a JSDoc
  *  continuation line is masked, while "* url.origin" in code outside any
  *  block is kept. A line comment is a line whose first non-space text is a
- *  double slash, or a double slash after a space at the end of code; one inside
- *  a string such as "https://" is not.
+ *  double slash; a double slash inside a string such as "https://" is not one.
  *  Quotes are tracked per line, so a slash-star inside a string does not open
  *  a block. */
 function maskComments(source: string): string[] {
@@ -143,7 +142,10 @@ function maskComments(source: string): string[] {
         i += 1;
         continue;
       }
-      if (line.startsWith("//", i) && /\s/.test(line[i - 1] ?? "")) break;
+      // A trailing line comment opens nothing, but keeps its text: in markup
+      // `Home // {page.url.origin}` is a real read.
+      if (line.startsWith("//", i) && /\s/.test(line[i - 1] ?? ""))
+        return out + line.slice(i);
       if (line.startsWith("/*", i)) {
         mode = "block";
         out += "  ";
