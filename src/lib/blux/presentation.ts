@@ -210,8 +210,10 @@ export function cellWidth(token: GridToken): string | null {
 
 /** Blux's baseline column gutter between side-by-side grid cells, as a % of the
  * row. A uniform default (matching the SplitFeature slice), independent of a
- * grid's per-band `spacing` token. Kept in sync with the `md:gap-x-[4%]` utility
- * on the row in Grid.svelte — Tailwind needs the literal there, so change both. */
+ * grid's per-band `spacing` token. This is the render layer's one source: the
+ * rows that use it (Grid.svelte's row, SplitFeature's row) set it inline as
+ * `--blux-gutter` and their utilities read `md:gap-x-(--blux-gutter)`, so
+ * nothing else holds a literal 4%. */
 export const GRID_GUTTER = 4;
 
 /** Per-cell `--cell-basis` values for a grid row, with the column gutter

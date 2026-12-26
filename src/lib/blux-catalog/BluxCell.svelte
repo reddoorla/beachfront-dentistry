@@ -6,7 +6,7 @@
   } from "@prismicio/svelte";
   import { isFilled } from "@prismicio/client";
   import type { BluxCellData } from "$lib/blux-catalog/cell";
-  import { gridCellBasis } from "$lib/blux-catalog/layout";
+  import { GRID_GUTTER, gridCellBasis } from "$lib/blux-catalog/layout";
   import Self from "./BluxCell.svelte";
   import { cappedWidths } from "@reddoorla/maintenance/images";
 
@@ -82,7 +82,11 @@
       {cell.link_label || "Read more"}
     </PrismicLink>{/if}
   {#if sub.length}
-    <div class="blux-subgrid" data-cells={sub.length}>
+    <div
+      class="blux-subgrid"
+      data-cells={sub.length}
+      style:--blux-gutter="{GRID_GUTTER}%"
+    >
       {#each sub as s, i (s)}<Self cell={s} basis={subBases[i]} />{/each}
     </div>
   {/if}
