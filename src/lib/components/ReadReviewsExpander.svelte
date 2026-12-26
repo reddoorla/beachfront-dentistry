@@ -44,7 +44,7 @@
     aria-expanded={open}
     aria-controls={rowId}
     onclick={() => (open = !open)}
-    class="flex cursor-pointer items-center transition-opacity hover:opacity-60 focus-visible:ring-2 focus-visible:ring-primary-deep focus-visible:ring-offset-2 focus-visible:outline-hidden"
+    class="group flex cursor-pointer items-center focus-visible:ring-2 focus-visible:ring-primary-deep focus-visible:ring-offset-2 focus-visible:outline-hidden"
   >
     <!-- Live's label line-height is the unitless ratio 2.75, tracking the font
          size at every breakpoint (38.5 / 41.25 / 55 / 68.75). The per-breakpoint
@@ -52,7 +52,7 @@
          desktop at 55px (14px short) — invisible to the pixel gate, caught by
          the style census. -->
     <span
-      class="font-slab mr-3 text-[14px] leading-[2.75] font-light text-[#365b6d] xs:text-[15px] md:text-[20px] lg:mr-[30px] lg:text-[25px]"
+      class="font-slab mr-3 text-[14px] leading-[2.75] font-light text-[#365b6d] transition-colors group-hover:text-[#0a5975] xs:text-[15px] md:text-[20px] lg:mr-[30px] lg:text-[25px]"
     >
       Read Reviews
     </span>

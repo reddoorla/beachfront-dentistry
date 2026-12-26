@@ -101,13 +101,50 @@ describe("services/[slug] load (collection_item)", () => {
     expect(result!.title).toBe("teeth-whitening");
   });
 
-  it("truncates meta_description to exactly 155 chars for a longer body", async () => {
+  it("truncates meta_description to at most 155 chars, and never to empty, for a longer body", async () => {
     mocks.getByUID.mockResolvedValue({
       ...doc,
       data: { ...doc.data, body: richText("x".repeat(400)) },
     });
     const result = await loadService(stubEvent("teeth-whitening") as never);
+    expect(result!.meta_description!.length).toBeLessThanOrEqual(155);
+    expect(result!.meta_description!.length).toBeGreaterThan(0);
+  });
+
+  it("cuts a long body of real words at a word boundary (a prefix, followed by whitespace)", async () => {
+    // 11-char stride: index 155 falls mid-word (the 'b' of word 15).
+    const body = Array.from({ length: 60 }, () => "abcdefghij").join(" ");
+    mocks.getByUID.mockResolvedValue({
+      ...doc,
+      data: { ...doc.data, body: richText(body) },
+    });
+    const result = await loadService(stubEvent("teeth-whitening") as never);
+    const desc = result!.meta_description!;
+    expect(desc.length).toBeGreaterThan(0);
+    expect(desc.length).toBeLessThanOrEqual(155);
+    expect(body.startsWith(desc)).toBe(true);
+    expect(/\s/.test(body[desc.length])).toBe(true);
+    // The next word would not have fitted, so nothing was dropped early.
+    expect(`${desc} abcdefghij`.length).toBeGreaterThan(155);
+  });
+
+  it("does not cut to the first word when a long unbroken string follows", async () => {
+    mocks.getByUID.mockResolvedValue({
+      ...doc,
+      data: { ...doc.data, body: richText(`See ${"x".repeat(300)}`) },
+    });
+    const result = await loadService(stubEvent("teeth-whitening") as never);
     expect(result!.meta_description!.length).toBe(155);
+  });
+
+  it("keeps all 155 chars when whitespace sits exactly at index 155", async () => {
+    const body = `${"x".repeat(155)} ${"y".repeat(50)}`;
+    mocks.getByUID.mockResolvedValue({
+      ...doc,
+      data: { ...doc.data, body: richText(body) },
+    });
+    const result = await loadService(stubEvent("teeth-whitening") as never);
+    expect(result!.meta_description).toBe("x".repeat(155));
   });
 
   it("404s (via SvelteKit's error()) when getByUID rejects", async () => {

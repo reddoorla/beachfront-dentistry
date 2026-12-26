@@ -33,9 +33,10 @@
          the 2026-11-09 Lighthouse runs, p.css could not start until tao4byj.css
          landed and held first paint ~330 ms past the site's own CSS. The
          preload below fetches it in parallel; it MUST stay byte-identical to
-         the @import URL in https://use.typekit.net/tao4byj.css (re-read it if
-         the kit is republished), or it is a wasted request and the chain is
-         back. Fonts are fetched with CORS and the stylesheets without, and a
+         the @import URL in https://use.typekit.net/tao4byj.css
+         (tests/interaction/typekit-preload.spec.ts compares them nightly;
+         re-read it if the kit is republished), or it is a wasted request
+         and the chain is back. Fonts are fetched with CORS and the stylesheets without, and a
          browser keeps those on separate connections: hence a crossorigin
          preconnect for use.typekit.net's fonts (its stylesheet, right below,
          is found by the preload scanner anyway), and one without for

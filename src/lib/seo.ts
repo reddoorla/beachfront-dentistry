@@ -65,14 +65,17 @@ export const NOINDEX_ENFORCED =
 /**
  * Compose a page's <title>: prefix "SITE_NAME |" for brand recall, unless the
  * title is empty, is the site name itself (the home page), or already contains
- * it (an editor-authored meta_title that mentions the brand). Falls back to the
- * bare site name when there is no page title. Site-name-FIRST matches live's
- * Webflow titles exactly ("Beachfront Dentistry | Home").
+ * it in any letter case (an editor-authored meta_title that mentions the brand,
+ * typed as "beachfront dentistry ..." or "BEACHFRONT DENTISTRY ..."). A title
+ * that already names the brand is returned as the editor typed it, not
+ * re-cased. Falls back to the bare site name when there is no page title.
+ * Site-name-FIRST matches live's Webflow titles exactly
+ * ("Beachfront Dentistry | Home").
  */
 export function composeTitle(title: string | null | undefined): string {
   const t = title?.trim();
   if (!t) return SITE_NAME;
-  if (t === SITE_NAME || t.includes(SITE_NAME)) return t;
+  if (t.toLowerCase().includes(SITE_NAME.toLowerCase())) return t;
   return `${SITE_NAME} | ${t}`;
 }
 

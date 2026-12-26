@@ -14,11 +14,26 @@
 
   const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim();
   let turnstileEl = $state<HTMLDivElement>();
+  let widgetId: string | undefined;
+
+  /** Throw the current token away and run a fresh challenge. A token is good for
+   *  ONE siteverify, so a form that stays up after a failed submit must call
+   *  this before the visitor retries. Without a rendered widget it does
+   *  nothing. */
+  export function reset() {
+    if (widgetId === undefined) return;
+    onToken?.("");
+    try {
+      window.turnstile?.reset(widgetId);
+    } catch (err) {
+      // Fail-open, like the render below: a retry with no token still delivers.
+      console.warn("[turnstile] widget did not reset:", err);
+    }
+  }
 
   $effect(() => {
     const el = turnstileEl;
     if (!turnstileSiteKey || !el) return;
-    let widgetId: string | undefined;
     let cancelled = false;
     loadTurnstile()
       .then((turnstile) => {
@@ -46,6 +61,7 @@
         } catch {
           // Widget already torn down (e.g. by navigation) — nothing to clean up.
         }
+        widgetId = undefined;
       }
     };
   });
@@ -53,12 +69,18 @@
 
 {#if turnstileSiteKey}
   <!-- Mount point; the effect above renders the widget into it explicitly.
-       `min-h-[65px]` reserves the iframe's box BEFORE api.js resolves. Without
+       `min-h-[65px] leading-0` reserves the iframe's box BEFORE api.js resolves. Without
        it the widget appeared out of nothing at a moment nobody controls and
        pushed everything below it — in the appointment form, the submit button —
        down ~65px on every production open of the modal. Scoped inside this
        `{#if}` on purpose: with no sitekey (dev, tests, the pixel gates) the
        component still renders nothing at all, so the reserved space costs
-       exactly the environments that get a widget. -->
-  <div class="cf-turnstile min-h-[65px]" bind:this={turnstileEl}></div>
+       exactly the environments that get a widget. `leading-0` keeps the box at
+       that height once the iframe is in it: the iframe is inline, and the line
+       it sits on would add 7px under it at the page's line height (72px,
+       measured against Cloudflare's test widget), moving the button again. -->
+  <div
+    class="cf-turnstile min-h-[65px] leading-0"
+    bind:this={turnstileEl}
+  ></div>
 {/if}
