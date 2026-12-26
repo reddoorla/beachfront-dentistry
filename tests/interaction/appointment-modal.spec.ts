@@ -675,7 +675,10 @@ test(
       page.click(SUBMIT),
     ]);
     expect((await response.json()).type, "the action failed").toBe("failure");
-    await expect(page.locator('dialog [role="alert"]')).toBeVisible();
+    // The action's own message, not the modal's FALLBACK_ERROR for a lost one.
+    const alert = page.locator('dialog [role="alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).not.toContainText("sending your request");
     await expect(page.locator('dialog input[name="name"]')).toHaveValue(
       "Casey Patient",
     );
