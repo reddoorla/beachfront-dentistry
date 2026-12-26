@@ -44,8 +44,11 @@
 
 {#snippet navCard(card: NavCard)}
   <!-- `.visit-list-item` `beachfront.css:6607-6618`: flex row, align-items
-       centre, width 100%, `margin-bottom:1.5rem`, hover opacity .67
-       (`:6620-6622`); ≤991 `:8211-8213` drops the margin to `1rem`. Against the
+       centre, width 100%, `margin-bottom:1.5rem`. Live's hover, opacity .67
+       (`:6620-6622`), is not taken: it fades the title to about 2:1, so the
+       hover darkens the ink instead (#81). The title's `!` is because app.css
+       colours headings unlayered. ≤991 `:8211-8213` drops the margin to
+       `1rem`. Against the
        stepped root that resolves to 60 / 32 / 24 — a THREE-value ladder out of
        two rules, and we had a flat 24.
        `h6.visit-list-number` `:6628-6632` is 24px/1.92px tracking, 20px ≤479
@@ -57,15 +60,15 @@
        = 36px at ≤767 (`:9001-9003`). -->
   <a
     href={hrefOf(card.target) ?? "#"}
-    class="visit-list-item focus-visible:ring-primary-deep mb-6 flex w-full items-center no-underline transition-opacity hover:opacity-[0.67] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden md:mb-8 lg:mb-[60px]"
+    class="visit-list-item group focus-visible:ring-primary-deep mb-6 flex w-full items-center no-underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden md:mb-8 lg:mb-[60px]"
   >
     <h6
-      class="font-slab text-[20px] leading-[15px] font-bold tracking-[1.92px] text-[#365b6d] uppercase xs:text-[24px] lg:leading-[30px]"
+      class="font-slab text-[20px] leading-[15px] font-bold tracking-[1.92px] text-[#365b6d] uppercase transition-colors group-hover:text-[#0b6180] xs:text-[24px] lg:leading-[30px]"
     >
       {card.number}
     </h6>
     <h3
-      class="font-slab h-primary-lg px-3 text-[21px] leading-[26px] font-light md:px-4 lg:px-5 lg:text-[40px] lg:leading-[50px]"
+      class="font-slab h-primary-lg px-3 text-[21px] leading-[26px] font-light transition-colors group-hover:text-[#0b6180]! md:px-4 lg:px-5 lg:text-[40px] lg:leading-[50px]"
     >
       {card.title}
     </h3>

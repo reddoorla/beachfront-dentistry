@@ -136,11 +136,17 @@
   });
 
   // The overlay column is a FLAT list of leaf links (live's modal has no
-  // accordion), so a dropdown-only parent contributes no row. Filtering here
+  // accordion): a dropdown's children follow in its place, and a dropdown-only
+  // parent (no href) contributes no row of its own. This is the only menu
+  // Beachfront has, so a child left out here is unreachable (#74). Filtering here
   // rather than with an `{#if}` inside the loop keeps the cascade index equal
   // to the link's real position in the column — a skipped parent would
   // otherwise punch a 45ms hole in the middle of the sequence.
-  const menuLeafItems = $derived(items.filter((item) => item.href));
+  const menuLeafItems = $derived(
+    items
+      .flatMap((item) => [item, ...(item.children ?? [])])
+      .filter((item) => item.href),
+  );
 
   // --- the bar's icon controls: hover + PRESS affordance --------------------
   //
@@ -649,13 +655,13 @@
            already settled: "smooth when I mouse out". Nothing moves in either
            direction — probed at 1440, the row's rect is identical to two
            decimals hovered and not (probe-markup-i1.mjs, pin3_link).
-           `hover:text-[#9fc9d6]` is that same 0.6-white composited against the
-           wash ONCE, as a flat colour: 0.6·255 + 0.4·(14,119,153) =
-           (158.6, 200.6, 214.2). The element stays fully opaque, never gets a
-           layer, and the glyphs keep subpixel AA through the whole transition.
-           Fidelity note: the wash is 92% opaque, so where the beach photo shows
-           through, the flat colour differs from a true composite by at most 8%
-           of the 40% ground term — sub-perceptual, and the price of the fix. -->
+           `hover:text-[#c2dce5]` is a white faded into the wash ONCE, as a flat
+           colour: 0.75·255 + 0.25·(14,119,153). The element stays fully opaque,
+           never gets a layer, and the glyphs keep subpixel AA through the whole
+           transition. It was the 0.6 mix, #9fc9d6, which is 2.87:1 on the wash
+           against the 3.0 this size needs (#81);
+           tests/a11y/menu-wash-contrast.spec.ts measures the hovered ink over
+           the real photo. -->
       <nav
         class="flex w-full flex-col items-center gap-10"
         aria-label="Menu links"
@@ -664,7 +670,7 @@
           href="/"
           onclick={closeMenu}
           in:fly|global={linkIn(0)}
-          class="font-slab text-[30px] leading-[40px] font-light text-white transition-colors duration-[350ms] hover:text-[#9fc9d6] lg:text-[40px] lg:leading-[50px]"
+          class="font-slab text-[30px] leading-[40px] font-light text-white transition-colors duration-[350ms] hover:text-[#c2dce5] lg:text-[40px] lg:leading-[50px]"
         >
           Home Page
         </a>
@@ -673,7 +679,7 @@
             href={item.href}
             onclick={closeMenu}
             in:fly|global={linkIn(i + 1)}
-            class="font-slab text-[30px] leading-[40px] font-light text-white transition-colors duration-[350ms] hover:text-[#9fc9d6] lg:text-[40px] lg:leading-[50px]"
+            class="font-slab text-[30px] leading-[40px] font-light text-white transition-colors duration-[350ms] hover:text-[#c2dce5] lg:text-[40px] lg:leading-[50px]"
           >
             {item.label}
           </a>
@@ -682,7 +688,7 @@
           href={PHONE.href}
           onclick={closeMenu}
           in:fly|global={linkIn(menuLeafItems.length + 1)}
-          class="font-slab text-[30px] leading-[40px] font-light text-white transition-colors duration-[350ms] hover:text-[#9fc9d6] lg:text-[40px] lg:leading-[50px]"
+          class="font-slab text-[30px] leading-[40px] font-light text-white transition-colors duration-[350ms] hover:text-[#c2dce5] lg:text-[40px] lg:leading-[50px]"
         >
           {PHONE.display}
         </a>
