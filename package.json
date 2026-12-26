@@ -17,7 +17,7 @@
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:smoke": "playwright install chromium && playwright test --grep @smoke",
-    "test:nightly": "playwright test tests/interaction/page-transition.spec.ts tests/interaction/review-mask.spec.ts tests/interaction/team-slider-loop.spec.ts tests/interaction/hero-video-wrap.spec.ts tests/interaction/reveal-first-paint.spec.ts tests/interaction/qa-expand.spec.ts tests/interaction/nav-menu.spec.ts tests/interaction/reduced-motion.spec.ts tests/interaction/appointment-modal.spec.ts",
+    "test:nightly": "playwright test tests/interaction/page-transition.spec.ts tests/interaction/review-mask.spec.ts tests/interaction/team-slider-loop.spec.ts tests/interaction/hero-video-wrap.spec.ts tests/interaction/reveal-first-paint.spec.ts tests/interaction/qa-expand.spec.ts tests/interaction/nav-menu.spec.ts tests/interaction/reduced-motion.spec.ts tests/interaction/appointment-modal.spec.ts tests/interaction/typekit-preload.spec.ts",
     "test:scaffold": "playwright test --grep-invert @smoke",
     "test:e2e": "playwright test",
     "prismic:gen": "prismic gen types && prismic gen slice-index"
@@ -64,6 +64,14 @@
     "@tailwindcss/vite": "^4.3.0",
     "@zerodevx/svelte-img": "^2.1.2",
     "svelte-gestures": "^5.2.2"
+  },
+  "reddoor": {
+    "a11yRoutes": [
+      "/",
+      "/contact-us",
+      "/services",
+      "/our-team"
+    ]
   },
   "simple-git-hooks": {
     "pre-commit": "if [ -x node_modules/.bin/lint-staged ]; then node_modules/.bin/lint-staged; else echo \"pre-commit: node_modules is not installed in this checkout, so prettier did not run\"; fi"
