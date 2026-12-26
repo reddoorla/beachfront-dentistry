@@ -53,9 +53,10 @@ async function gotoLoaded(page: Page, path: string, hydrated = true) {
   await page.evaluate(() => document.fonts.ready);
   if (!hydrated) return;
   // Measure the hydrated page. Before hydration the viewport store reads its
-  // server default (1024) at every width, so a Slider is laid out for that
-  // width (#119). Measured at `load`, /your-first-visit at 768 and 820 went red
-  // on 6 of 6 dev-server runs and 0 of 40 preview runs: a race, not a signal.
+  // server default (1024) at every width, so a Slider was laid out for that
+  // width (#119, fixed since; its sizes are CSS now). Measured at `load`,
+  // /your-first-visit at 768 and 820 went red on 6 of 6 dev-server runs and 0
+  // of 40 preview runs: a race, not a signal.
   // SvelteKit sets `history.scrollRestoration` to "manual" in `_start_router()`,
   // which runs only once `_hydrate()` has returned (kit 3.1.0, client.js
   // `start`); on a fresh load nothing sets it earlier. Two frames then let the
@@ -260,29 +261,72 @@ for (const width of WIDTHS) {
   });
 }
 
-// Without JavaScript the team Slider keeps its server layout, the 1024 one, at
-// every width, so its cards run past their cells and the text past the screen
-// edge ("Dr. Robert Quan" from 472 to 948 at 768). Measured without JS on a
-// preview build, that cuts text at 480, 600, 767, 768 and 820, on this route
-// only; these tests take the two widths in WIDTHS. That is
-// reddoorla/beachfront-dentistry#119, not this spec's to fix. These are marked
-// as expected failures, so they report loudly as soon as #119 is fixed: then
-// delete the `test.fail` line.
+// The layout before (or without) JavaScript. The team Slider used to choose its
+// cell width in script, so the server drew the 1024 row at every width and cut
+// "Dr. Robert Quan" at the screen edge at 480, 600, 767, 768 and 820 (#119).
+// Its sizes are CSS breakpoints now, so the server's markup is the final layout.
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  for (const width of [768, 820]) {
+  for (const width of [390, 480, 600, 767, 768, 820]) {
     test.describe(`at ${width}px`, () => {
       test.use({ viewport: { width, height: 800 } });
-      test("/your-first-visit has no horizontal overflow", async ({ page }) => {
-        test.fail(true, "#119: the team Slider's no-JS layout is desktop's");
-        await gotoLoaded(page, "/your-first-visit", false);
-        const { scrollWidth, clientWidth, cut } = await measure(page);
-        expect(
-          scrollWidth,
-          `page is wider than ${clientWidth}px`,
-        ).toBeLessThanOrEqual(clientWidth);
-        expect(cut, `text cut off at the ${clientWidth}px edge`).toEqual([]);
-      });
+      for (const path of ["/", "/your-first-visit"]) {
+        test(`${path} has no horizontal overflow`, async ({ page }) => {
+          await gotoLoaded(page, path, false);
+          // Hydration marks the next slide, peeking in at the edge, `inert`,
+          // and measure() skips it as a designed peek. The server cannot know
+          // which slide that is, so mark it here. That these boxes are the
+          // hydrated ones is the next describe's check.
+          await page
+            .locator('[aria-roledescription="slide"]')
+            .evaluateAll((slides) => {
+              const vw = document.documentElement.clientWidth;
+              for (const s of slides) {
+                const r = s.getBoundingClientRect();
+                if (r.left > 0 && r.right > vw + 1)
+                  s.toggleAttribute("inert", true);
+              }
+            });
+          const { scrollWidth, clientWidth, cut } = await measure(page);
+          expect(
+            scrollWidth,
+            `page is wider than ${clientWidth}px`,
+          ).toBeLessThanOrEqual(clientWidth);
+          expect(cut, `text cut off at the ${clientWidth}px edge`).toEqual([]);
+        });
+      }
+    });
+  }
+});
+
+// The server's slider and the hydrated one must be the same boxes: a cell that
+// changes size when the script arrives moves the page under the reader. The
+// first cell is on screen at every width, so it is the one compared.
+test.describe("a slider's server layout is its hydrated layout", () => {
+  for (const width of [390, 600, 768, 900, 1100, 1440]) {
+    test(`/your-first-visit at ${width}px`, async ({ browser }) => {
+      const boxOf = async (javaScriptEnabled: boolean) => {
+        const context = await browser.newContext({
+          javaScriptEnabled,
+          reducedMotion: "reduce",
+          viewport: { width, height: 800 },
+        });
+        const page = await context.newPage();
+        await gotoLoaded(page, "/your-first-visit", javaScriptEnabled);
+        const boxes = await page
+          .locator('[aria-roledescription="slide"]')
+          .evaluateAll((cells) =>
+            cells.map((c) => {
+              const r = c.getBoundingClientRect();
+              return [r.left, r.width].map(Math.round);
+            }),
+          );
+        await context.close();
+        return boxes;
+      };
+      const server = await boxOf(false);
+      expect(server.length, "the page has a slider").toBeGreaterThan(0);
+      expect(server).toEqual(await boxOf(true));
     });
   }
 });
