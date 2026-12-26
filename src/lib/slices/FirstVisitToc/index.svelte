@@ -46,7 +46,7 @@
   <!-- `.visit-list-item` `beachfront.css:6607-6618`: flex row, align-items
        centre, width 100%, `margin-bottom:1.5rem`. Live's hover, opacity .67
        (`:6620-6622`), is not taken: it fades the title to about 2:1, so the
-       hover darkens the ink instead (#81). The title's `!` is because app.css
+       hover turns the ink deep teal instead (#81). The title's `!` is because app.css
        colours headings unlayered. ≤991 `:8211-8213` drops the margin to
        `1rem`. Against the
        stepped root that resolves to 60 / 32 / 24 — a THREE-value ladder out of

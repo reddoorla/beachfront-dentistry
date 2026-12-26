@@ -10,7 +10,7 @@ import type { Locator, Page } from "@playwright/test";
  * What a reader sees is measured: the ink through every opacity above it, over
  * the nearest painted background colour. A label on a photograph is measured
  * against the darkest pixel behind it instead (`photo`): deep teal passes on
- * white and is 3.06:1 on the CTA band's sky. WCAG 2.1 AA 1.4.3 sets the floors.
+ * white and is 3.08:1 on the CTA band's sky. WCAG 2.1 AA 1.4.3 sets the floors.
  */
 const CASES = [
   { path: "/contact-us", name: "footer links", links: "footer a" },
@@ -19,11 +19,13 @@ const CASES = [
     name: "the Read Reviews button",
     links: 'button[aria-expanded]:has-text("Read Reviews")',
     photo: true,
+    content: true,
   },
   {
     path: "/your-first-visit",
     name: "first-visit list rows",
     links: ".visit-list-item",
+    content: true,
   },
 ];
 
@@ -84,6 +86,16 @@ const measure = (root: Element, photo: number[] | null) => {
   return rows;
 };
 
+/** The hover style has arrived. Reduced motion leaves a 0.01ms transition, not
+ *  none, so a read right after `:hover` matches can still get the resting ink. */
+const settled = (link: Locator) =>
+  link.evaluate(async (a) => {
+    await new Promise(requestAnimationFrame);
+    await Promise.all(
+      a.getAnimations({ subtree: true }).map((t) => t.finished.catch(() => {})),
+    );
+  });
+
 /** The darkest pixel painted behind the element's text, which is hidden while
  *  the screenshot is taken. Dark is worst: every ink here is darker than its
  *  ground. */
@@ -127,12 +139,12 @@ async function darkestBehind(page: Page, link: Locator): Promise<number[]> {
 }
 
 for (const width of [390, 900, 1440]) {
-  for (const { path, name, links, photo } of CASES) {
+  for (const { path, name, links, photo, content } of CASES) {
     test(
       `${name} hold AA while hovered @${width}`,
-      // The band's photo is Prismic content, and publishing one must not turn
-      // the merge gate red, so that case runs nightly.
-      { tag: photo ? [] : "@smoke" },
+      // The band's photo and the first-visit list are Prismic content, and
+      // publishing must not turn the merge gate red, so those run nightly.
+      { tag: content ? [] : "@smoke" },
       async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(path, { waitUntil: "networkidle" });
@@ -145,6 +157,7 @@ for (const width of [390, 900, 1440]) {
           await expect
             .poll(() => link.evaluate((a) => a.matches(":hover")))
             .toBe(true);
+          await settled(link);
           const ground = photo ? await darkestBehind(page, link) : null;
           for (const r of await link.evaluate(measure, ground)) {
             measured++;

@@ -200,6 +200,15 @@ for (const width of WIDTHS) {
         await expect
           .poll(() => link.evaluate((a) => a.matches(":hover")))
           .toBe(true);
+        // Reduced motion leaves a 0.01ms transition, not none: let it finish.
+        await link.evaluate(async (a) => {
+          await new Promise(requestAnimationFrame);
+          await Promise.all(
+            a
+              .getAnimations({ subtree: true })
+              .map((t) => t.finished.catch(() => {})),
+          );
+        });
         const {
           rows: [row],
         } = await page.evaluate(measure, i);

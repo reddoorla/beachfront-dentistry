@@ -656,7 +656,7 @@
            direction — probed at 1440, the row's rect is identical to two
            decimals hovered and not (probe-markup-i1.mjs, pin3_link).
            `hover:text-[#c2dce5]` is a white faded into the wash ONCE, as a flat
-           colour: 0.75·255 + 0.25·(14,119,153). The element stays fully opaque,
+           colour, about 0.75·255 + 0.25·(14,119,153). The element stays fully opaque,
            never gets a layer, and the glyphs keep subpixel AA through the whole
            transition. It was the 0.6 mix, #9fc9d6, which is 2.87:1 on the wash
            against the 3.0 this size needs (#81);
