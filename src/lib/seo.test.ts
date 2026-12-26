@@ -33,6 +33,22 @@ describe("composeTitle", () => {
       "Beachfront Dentistry | Home",
     );
   });
+
+  it("matches the brand case-insensitively and returns the editor's title as typed", () => {
+    // The lowercase title already contains the brand, so it is returned as typed.
+    expect(composeTitle("beachfront dentistry teeth cleaning tips")).toBe(
+      "beachfront dentistry teeth cleaning tips",
+    );
+    expect(composeTitle("BEACHFRONT DENTISTRY | Home")).toBe(
+      "BEACHFRONT DENTISTRY | Home",
+    );
+  });
+
+  it("still prefixes a title that does not contain the brand", () => {
+    expect(composeTitle("teeth cleaning tips")).toBe(
+      "Beachfront Dentistry | teeth cleaning tips",
+    );
+  });
 });
 
 describe("jsonLdScript", () => {

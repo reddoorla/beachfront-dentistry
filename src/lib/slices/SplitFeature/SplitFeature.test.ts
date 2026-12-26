@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/svelte";
 import SplitFeature from "./index.svelte";
 import type { Presentation } from "$lib/blux/presentation";
+import { GRID_GUTTER } from "$lib/blux/presentation";
 
 afterEach(() => cleanup());
 
@@ -127,5 +128,14 @@ describe("SplitFeature slice", () => {
     const mediaCell = container.querySelectorAll("[data-split-cell]")[1];
     expect(mediaCell?.querySelector("img")).not.toBeNull();
     expect(mediaCell?.querySelector("[style*='min-height']")).toBeNull();
+  });
+
+  it("sets the row's --blux-gutter from GRID_GUTTER, which both cell bases reserve", () => {
+    const { container } = render(SplitFeature, {
+      props: { slice, context: { presentation } },
+    });
+    const row = container.querySelector("[data-split-cell]")
+      ?.parentElement as HTMLElement;
+    expect(row.style.getPropertyValue("--blux-gutter")).toBe(`${GRID_GUTTER}%`);
   });
 });

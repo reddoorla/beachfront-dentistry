@@ -2,6 +2,7 @@ import { render, cleanup } from "@testing-library/svelte";
 import { describe, it, expect, afterEach } from "vitest";
 import type { Content } from "@prismicio/client";
 import BluxGrid from "./index.svelte";
+import { GRID_GUTTER } from "$lib/blux-catalog/layout";
 
 const rt = (level: string, text: string) => [{ type: level, text, spans: [] }];
 afterEach(() => cleanup());
@@ -63,6 +64,14 @@ describe("BluxGrid slice", () => {
     // The column share and the editor's 70% reach their cells.
     expect(cells[0].style.getPropertyValue("--cell-basis")).toContain("50%");
     expect(cells[1].style.getPropertyValue("--cell-basis")).toContain("70%");
+  });
+
+  it("sets --blux-gutter on the cells row from GRID_GUTTER", () => {
+    const { container } = render(BluxGrid, { props: { slice } });
+    const cellsEl = container.querySelector(".blux-grid__cells") as HTMLElement;
+    expect(cellsEl.style.getPropertyValue("--blux-gutter")).toBe(
+      `${GRID_GUTTER}%`,
+    );
   });
 
   it("wraps the heading in its type-role container when heading_role is set", () => {

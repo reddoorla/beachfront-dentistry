@@ -1,6 +1,7 @@
 /* Generic, site-agnostic layout for the Blux catalog `blux_*` slices. Ports the
    band prototype's flexbox technique — percentage flex-basis from cols/ratio
-   with a 4% gutter (see layout.ts gridCellBasis), cover-fill media, flow-root
+   with the gutter reserved from each basis (see layout.ts gridCellBasis), the
+   gap read from the --blux-gutter custom property, cover-fill media, flow-root
    stack rhythm — onto the catalog markup. Per-site values arrive via slice
    fields (inline styles / CSS vars) and theme.css tokens; nothing here is
    site-specific. Imported once from app.css. */
@@ -27,7 +28,7 @@
 .blux-section__cells {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 4%; /* the reserved Blux gutter — matches layout.ts GRID_GUTTER */
+  column-gap: var(--blux-gutter); /* set inline from layout.ts GRID_GUTTER */
   row-gap: 2.5rem;
   max-width: var(--blux-max-width, 1280px);
   margin-inline: auto;
@@ -84,7 +85,7 @@
 .blux-subgrid {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 4%;
+  column-gap: var(--blux-gutter); /* set inline from layout.ts GRID_GUTTER */
   row-gap: 1.5rem;
   width: 100%;
 }
