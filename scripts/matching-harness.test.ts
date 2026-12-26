@@ -178,6 +178,70 @@ describe("#47 — every script resolves its own directory under a path with a sp
     expect(r.code).toBe(0);
     expect(await readFile(join(dir, "SPEC.md"), "utf8")).toContain("## home");
   });
+
+  describe("build-spec.mjs --check (SPEC.md is generated; --check proves it is current)", () => {
+    async function seedSections(dir: string) {
+      await mkdir(join(dir, "spec-sections"));
+      await writeFile(join(dir, "spec-sections", "_chrome.md"), "## chrome\n");
+      for (const k of KEYS)
+        await writeFile(join(dir, "spec-sections", `${k}.md`), `## ${k}\n`);
+    }
+
+    it("passes right after a build, and writes nothing", async () => {
+      const dir = await scratch();
+      await seedSections(dir);
+      expect((await node(dir, "build-spec.mjs")).code).toBe(0);
+      const before = await readFile(join(dir, "SPEC.md"), "utf8");
+      const r = await node(dir, "build-spec.mjs", "--check");
+      expect(r.code).toBe(0);
+      expect(r.out).toMatch(/SPEC\.md is current/);
+      expect(await readFile(join(dir, "SPEC.md"), "utf8")).toBe(before);
+    });
+
+    it("exits 1, names the first differing line, and leaves a hand-edited SPEC.md untouched", async () => {
+      const dir = await scratch();
+      await seedSections(dir);
+      expect((await node(dir, "build-spec.mjs")).code).toBe(0);
+      const built = await readFile(join(dir, "SPEC.md"), "utf8");
+      const edited = built + "hand-added line\n";
+      await writeFile(join(dir, "SPEC.md"), edited);
+      const r = await node(dir, "build-spec.mjs", "--check");
+      expect(r.code).toBe(1);
+      expect(r.out).toMatch(/differs .*at line \d+/);
+      expect(r.out).toMatch(/spec-sections\//);
+      expect(await readFile(join(dir, "SPEC.md"), "utf8")).toBe(edited);
+    });
+
+    it("reports the line number of the first changed line, not the last", async () => {
+      const dir = await scratch();
+      await seedSections(dir);
+      expect((await node(dir, "build-spec.mjs")).code).toBe(0);
+      const built = (await readFile(join(dir, "SPEC.md"), "utf8")).split("\n");
+      built[0] = "# hand-changed heading";
+      await writeFile(join(dir, "SPEC.md"), built.join("\n"));
+      const r = await node(dir, "build-spec.mjs", "--check");
+      expect(r.code).toBe(1);
+      expect(r.out).toMatch(/at line 1\b/);
+    });
+
+    it("exits 1 when SPEC.md is absent", async () => {
+      const dir = await scratch();
+      await seedSections(dir);
+      const r = await node(dir, "build-spec.mjs", "--check");
+      expect(r.code).toBe(1);
+      expect(r.out).toMatch(/SPEC\.md is absent/);
+    });
+
+    it("passes against the REAL matching/ directory", async () => {
+      const root = join(HERE, "..");
+      const { stdout } = await exec(
+        "node",
+        [join("matching", "build-spec.mjs"), "--check"],
+        { cwd: root },
+      );
+      expect(stdout).toMatch(/SPEC\.md is current/);
+    });
+  });
 });
 
 describe("#48 — the refusal's 'known pages' are the gate keys, not the corpus's dir names", () => {

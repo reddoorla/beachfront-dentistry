@@ -1,6 +1,13 @@
 // Assemble matching/SPEC.md from the per-page sections in spec-sections/.
 //
-//   node matching/build-spec.mjs
+//   node matching/build-spec.mjs          build SPEC.md from spec-sections/
+//   node matching/build-spec.mjs --check  verify SPEC.md is current; write nothing
+//
+// --check builds the same string in memory and compares it with SPEC.md on
+// disk. It exits 0 and prints "SPEC.md is current" when they match; it exits 1
+// and names the first differing line when they do not, or when SPEC.md is
+// absent. Nothing is written in either case. Hand edits to SPEC.md fail it:
+// the fix is always in spec-sections/, then a plain build.
 //
 // SPEC.md is the Phase 1 deliverable and the thing matching/gate.sh preflights
 // against, so it is GENERATED rather than hand-maintained: edit the section
@@ -67,7 +74,32 @@ const header = existsSync(headerFile)
   ? readFileSync(headerFile, "utf8").trimEnd() + "\n\n"
   : DEFAULT_HEADER;
 
-writeFileSync(join(DIR, "SPEC.md"), header + parts.join("\n\n---\n\n") + "\n");
+const text = header + parts.join("\n\n---\n\n") + "\n";
+
+if (process.argv.includes("--check")) {
+  const specFile = join(DIR, "SPEC.md");
+  if (!existsSync(specFile)) {
+    console.error(
+      "SPEC.md is absent: run node matching/build-spec.mjs, then edit spec-sections/ (not SPEC.md) for any change.",
+    );
+    process.exit(1);
+  }
+  const onDisk = readFileSync(specFile, "utf8");
+  if (onDisk === text) {
+    console.log("SPEC.md is current");
+    process.exit(0);
+  }
+  const a = onDisk.split("\n");
+  const b = text.split("\n");
+  let line = 1;
+  while (line <= Math.max(a.length, b.length) && a[line - 1] === b[line - 1]) line++;
+  console.error(
+    `SPEC.md differs from spec-sections/ at line ${line}. SPEC.md is generated: edit spec-sections/, then run node matching/build-spec.mjs.`,
+  );
+  process.exit(1);
+}
+
+writeFileSync(join(DIR, "SPEC.md"), text);
 
 const built = KEYS.length - missing.filter((m) => m !== "_chrome").length;
 console.log(
