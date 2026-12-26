@@ -9,8 +9,15 @@ import { appointmentOpen } from "$lib/stores/appointment";
 // asked to book from. In headless Chrome that challenge throws
 // "TurnstileError 600010", the console error that held the fleet nightly's
 // best-practices score at 96. The widget belongs to the open form only.
+type Finish = (event: { result: unknown }) => Promise<void>;
+const form = vi.hoisted(() => ({
+  submit: undefined as undefined | (() => unknown),
+}));
 vi.mock("$app/forms", () => ({
-  enhance: () => ({ destroy: () => {} }),
+  enhance: (_node: HTMLFormElement, submit: () => unknown) => {
+    form.submit = submit;
+    return { destroy: () => {} };
+  },
 }));
 vi.mock("$app/env/public", () => ({
   PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
@@ -41,6 +48,35 @@ beforeEach(() => {
 });
 
 describe("AppointmentModal and Turnstile", () => {
+  // Central ingest spends the token before it can fail, and a token verifies
+  // once: resent, it reads as `timeout-or-duplicate` (#141).
+  const submitAndFinish = async (result: unknown) => {
+    const reset = vi.fn();
+    const api = { render: () => "w1", remove: () => {}, reset };
+    window.turnstile = api;
+    loadTurnstile.mockReturnValue(Promise.resolve(api));
+    render(AppointmentModal);
+    await act(() => appointmentOpen.set(true));
+    await act();
+    const finish = form.submit!() as Finish;
+    await act(() => finish({ result }));
+    delete window.turnstile;
+    return reset;
+  };
+
+  it.each([
+    ["failure", { type: "failure", status: 502, data: { error: "nope" } }],
+    ["error", { type: "error", error: new Error("offline") }],
+  ])("asks for a fresh token after a submit ends in %s", async (_, result) => {
+    expect(await submitAndFinish(result)).toHaveBeenCalledExactlyOnceWith("w1");
+  });
+
+  it("does not ask for one after a submit that worked", async () => {
+    expect(
+      await submitAndFinish({ type: "success", status: 200 }),
+    ).not.toHaveBeenCalled();
+  });
+
   it("does not load Turnstile while the modal is closed", async () => {
     render(AppointmentModal);
     await act();

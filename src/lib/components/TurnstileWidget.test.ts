@@ -149,4 +149,19 @@ describe("TurnstileWidget", () => {
     expect(api.render).not.toHaveBeenCalled();
     tag.remove();
   });
+
+  it("reset() starts the rendered widget over and clears the parent's token", async () => {
+    mockEnv.env.PUBLIC_TURNSTILE_SITE_KEY = "1x00000000000000000000AA";
+    const api = stubTurnstile();
+    const onToken = vi.fn();
+    const { component } = render(TurnstileWidget, { props: { onToken } });
+    // Nothing rendered yet: there is no widget to reset.
+    component.reset();
+    expect(api.reset).not.toHaveBeenCalled();
+
+    await vi.waitFor(() => expect(api.render).toHaveBeenCalled());
+    component.reset();
+    expect(api.reset).toHaveBeenCalledExactlyOnceWith("widget-1");
+    expect(onToken).toHaveBeenLastCalledWith("");
+  });
 });
