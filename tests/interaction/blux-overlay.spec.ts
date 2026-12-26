@@ -30,6 +30,25 @@ async function captionOpacity(el: Locator): Promise<number> {
   });
 }
 
+test("a grid row's gap is the gutter its cells give up", async ({ page }) => {
+  // The gap and the cells' reserve come from one constant (#77): two cells and
+  // the gap between them fill the row exactly.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(ROUTE);
+  const { row, used, gap } = await page
+    .locator("[data-grid-row]")
+    .evaluate((el) => {
+      const [a, b] = [...el.children].map((c) => c.getBoundingClientRect());
+      return {
+        row: el.getBoundingClientRect().width,
+        used: a.width + b.width + (b.left - a.right),
+        gap: b.left - a.right,
+      };
+    });
+  expect(gap).toBeGreaterThan(0);
+  expect(used).toBeCloseTo(row, 0);
+});
+
 test.describe("overlay caption on a pointer device", () => {
   test("hidden at rest, revealed on hover of its tile", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });

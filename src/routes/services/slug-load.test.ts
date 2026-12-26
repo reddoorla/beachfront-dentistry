@@ -124,6 +124,17 @@ describe("services/[slug] load (collection_item)", () => {
     expect(desc.length).toBeLessThanOrEqual(155);
     expect(body.startsWith(desc)).toBe(true);
     expect(/\s/.test(body[desc.length])).toBe(true);
+    // The next word would not have fitted, so nothing was dropped early.
+    expect(`${desc} abcdefghij`.length).toBeGreaterThan(155);
+  });
+
+  it("does not cut to the first word when a long unbroken string follows", async () => {
+    mocks.getByUID.mockResolvedValue({
+      ...doc,
+      data: { ...doc.data, body: richText(`See ${"x".repeat(300)}`) },
+    });
+    const result = await loadService(stubEvent("teeth-whitening") as never);
+    expect(result!.meta_description!.length).toBe(155);
   });
 
   it("keeps all 155 chars when whitespace sits exactly at index 155", async () => {

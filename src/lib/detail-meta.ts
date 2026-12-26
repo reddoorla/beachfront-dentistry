@@ -24,16 +24,17 @@ import {
  *  Description, a summary or teaser) is never cut: a search engine shortens it
  *  at a word. The body-text fallback cuts at the last whitespace at or before
  *  this index (see truncateAtWord), so it never ends mid-word; it hard-cuts at
- *  this index only when the text has no whitespace in range. */
+ *  this index only when the text has no whitespace in the second half. */
 export const META_DESCRIPTION_MAX = 155;
 
 /** Returns `text` unchanged when it fits in `max`. Otherwise cuts at the last
  *  whitespace at or before index `max` (whitespace AT `max` keeps all `max`
- *  chars), trims trailing whitespace, and hard-cuts at `max` when there is no
- *  whitespace in range. No ellipsis is added. */
+ *  chars) and trims trailing whitespace. Hard-cuts at `max` when the second
+ *  half of the range has no whitespace, so a long URL cannot leave a
+ *  description of one word. No ellipsis is added. */
 export function truncateAtWord(text: string, max: number): string {
   if (text.length <= max) return text;
-  for (let i = max; i > 0; i--) {
+  for (let i = max; i > max / 2; i--) {
     if (/\s/.test(text[i])) return text.slice(0, i).trimEnd();
   }
   return text.slice(0, max);
