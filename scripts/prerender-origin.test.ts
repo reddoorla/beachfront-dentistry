@@ -149,6 +149,36 @@ describe("scan: the placeholder and the host rule", () => {
   });
 });
 
+describe("scan: other spellings, and links an editor may type", () => {
+  const urlsIn = async (body: string) => {
+    const files = clean();
+    files["about/index.html"] = page(body);
+    return scan(await tree(files)).offenders.map((o) => o.url);
+  };
+
+  for (const bad of [
+    "HTTP://LOCALHOST:4173/x",
+    "http:\\/\\/localhost:4173\\/x",
+    "http://localhost.",
+    "&quot;http://127.0.0.1&quot;",
+    "https://undefined/x",
+  ])
+    it(`reports ${bad}`, async () => {
+      expect(await urlsIn(`<p>${bad}</p>`)).toHaveLength(1);
+    });
+
+  for (const fine of [
+    "https://facebook",
+    "http://192.168.1.4/x",
+    "https://localhost.example.com/",
+    "https://null-island.com/",
+    "https://${host}/x",
+  ])
+    it(`leaves ${fine} to the editor or the script`, async () => {
+      expect(await urlsIn(`<a href="${fine}">x</a>`)).toEqual([]);
+    });
+});
+
 describe("scan: production-origin rules (robots, sitemap, canonical, og:url)", () => {
   it("reports a Sitemap: URL in robots.txt whose origin is not production", async () => {
     const files = clean();
@@ -183,6 +213,19 @@ describe("scan: production-origin rules (robots, sitemap, canonical, og:url)", (
     });
   });
 
+  it("reports a canonical, og:url and <loc> that are not absolute URLs", async () => {
+    const files = clean();
+    files["contact/index.html"] =
+      `<link rel="canonical" href="undefined/contact">` +
+      `<meta property="og:url" content="null/contact">`;
+    files["sitemap.xml"] = sitemap(`${PRODUCTION}/`, "undefined/about");
+    expect(
+      scan(await tree(files))
+        .offenders.map((o) => o.url)
+        .sort(),
+    ).toEqual(["null/contact", "undefined/about", "undefined/contact"]);
+  });
+
   it("reports a wrong og:url content", async () => {
     const files = clean();
     files["contact/index.html"] = `<!doctype html><html><head>
@@ -207,6 +250,14 @@ describe("control: the build must carry production in index, robots and sitemap"
     });
     expect(control(root).ok).toBe(true);
     expect(control(root).problems).toEqual([]);
+  });
+
+  it("fails a tree without robots.txt, and names it", async () => {
+    const files = clean();
+    delete (files as Record<string, string | undefined>)["robots.txt"];
+    expect(control(await tree(files)).problems.join("\n")).toMatch(
+      /robots\.txt/,
+    );
   });
 
   it("fails a tree without sitemap.xml, and names it", async () => {

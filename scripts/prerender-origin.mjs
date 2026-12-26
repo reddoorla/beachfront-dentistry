@@ -38,9 +38,12 @@ export function walk(dir, out = []) {
   return out;
 }
 
-const ABSOLUTE_URL = /https?:\/\/[^\s"'<>\\)]+/g;
-// The same URLs percent-encoded inside a query or a redirect target.
-const ENCODED_URL = /https?%3A%2F%2F[^\s"'<>&]*/gi;
+// The hosts a broken origin turns into: a missing value made a string, or the
+// machine that built the page. Named one by one, because this reads editors'
+// text too, and a typo in a link must not block every merge. Any scheme case,
+// plain, JSON-escaped (`http:\\/\\/`) or percent-encoded.
+const BROKEN_ORIGIN =
+  /https?(?::(?:\\?\/){2}|%3A%2F%2F)(?:null|undefined|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?![\w-]|\.\w)[^\s"'<>&\\)]*/gi;
 
 /** The origin of an absolute http(s) URL, or null when it is not one. */
 function originOf(url) {
@@ -50,17 +53,6 @@ function originOf(url) {
   } catch {
     return null;
   }
-}
-
-/** A host with no dot, or an IP or localhost form: never a site's own host. */
-function isLocalHost(url) {
-  if (originOf(url) === null) return false;
-  const host = new URL(url).hostname;
-  return (
-    !host.includes(".") ||
-    host === "[::1]" ||
-    /^\d{1,3}(\.\d{1,3}){3}$/.test(host)
-  );
 }
 
 /** Attribute value of the first matching tag, e.g. href of a canonical link. */
@@ -73,10 +65,10 @@ function tagAttrs(text, tagRe, attr) {
   return out;
 }
 
-/** Each place a file names an absolute URL that must be the production
- *  origin: robots' Sitemap lines, sitemap <loc>s, and in HTML the canonical
- *  href and og:url content. Relative values are not origins, so they are
- *  not checked. */
+/** Each URL a file must state in full on the production origin: robots'
+ *  Sitemap lines, sitemap <loc>s, and in HTML the canonical href and og:url
+ *  content. A value that is no absolute URL (`undefined/about`) is one of the
+ *  ways these break, so it is returned too. */
 function ownedUrls(rel, text) {
   const urls = [];
   if (rel === ROBOTS) {
@@ -96,7 +88,7 @@ function ownedUrls(rel, text) {
       ),
     );
   }
-  return urls.filter((u) => originOf(u) !== null);
+  return urls;
 }
 
 /** The first token of `text` containing NEEDLE, for naming it in the message. */
@@ -105,10 +97,9 @@ function placeholderToken(text) {
   return m ? m[0] : NEEDLE;
 }
 
-/** Built files that name the placeholder, a host with no dot or an IP or
- *  localhost form, or an owned URL (robots Sitemap, sitemap <loc>, canonical,
- *  og:url) whose origin is not production. Each offender names the file and
- *  the URL. */
+/** Built files that name the placeholder or a broken origin, or whose owned
+ *  URL (robots Sitemap, sitemap <loc>, canonical, og:url) is not on the
+ *  production origin. Each offender names the file and the URL. */
 export function scan(root) {
   const files = walk(root).filter(
     (f) => !/[\\/]_app[\\/]immutable[\\/]/.test(f),
@@ -125,18 +116,8 @@ export function scan(root) {
     const add = (url) => offenders.push({ file: relative(root, file), url });
 
     if (text.includes(NEEDLE)) add(placeholderToken(text));
-    for (const m of text.matchAll(ABSOLUTE_URL)) {
-      if (!m[0].includes(NEEDLE) && isLocalHost(m[0])) add(m[0]);
-    }
-    for (const m of text.matchAll(ENCODED_URL)) {
-      let decoded;
-      try {
-        decoded = decodeURIComponent(m[0]);
-      } catch {
-        continue;
-      }
-      if (!decoded.includes(NEEDLE) && isLocalHost(decoded)) add(decoded);
-    }
+    for (const [url] of text.matchAll(BROKEN_ORIGIN))
+      add(url.replace(/%3A/gi, ":").replace(/%2F/gi, "/"));
     for (const url of ownedUrls(rel, text)) {
       if (originOf(url) !== PRODUCTION) add(url);
     }
@@ -192,8 +173,9 @@ if (
   if (offenders.length > 0) {
     console.error(
       `prerender-origin: ${offenders.length} built URL(s) are not ${PRODUCTION} ` +
-        `(the placeholder ${PLACEHOLDER}, a host with no dot, or a wrong origin). ` +
-        `Build absolute URLs from page.url through $lib/seo's siteOrigin:\n  ` +
+        `(the placeholder ${PLACEHOLDER}, a null, undefined or local host, or a wrong ` +
+        `origin). In code, build absolute URLs from page.url through $lib/seo's ` +
+        `siteOrigin; if an editor typed the address, fix it in Prismic:\n  ` +
         offenders.map((o) => `${o.file}: ${o.url}`).join("\n  "),
     );
     process.exit(1);

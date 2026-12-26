@@ -91,7 +91,8 @@ type Mode = "code" | "block" | "html";
  *  comment (slash-star or <!-- -->) stays open across lines, so a JSDoc
  *  continuation line is masked, while "* url.origin" in code outside any
  *  block is kept. A line comment is a line whose first non-space text is a
- *  double slash; a double slash inside a string such as "https://" is not one.
+ *  double slash, or a double slash after a space at the end of code; one inside
+ *  a string such as "https://" is not.
  *  Quotes are tracked per line, so a slash-star inside a string does not open
  *  a block. */
 function maskComments(source: string): string[] {
@@ -142,6 +143,7 @@ function maskComments(source: string): string[] {
         i += 1;
         continue;
       }
+      if (line.startsWith("//", i) && /\s/.test(line[i - 1] ?? "")) break;
       if (line.startsWith("/*", i)) {
         mode = "block";
         out += "  ";
@@ -213,6 +215,11 @@ describe("every absolute URL in prerendered output takes siteOrigin", () => {
     ).toEqual([1]);
   });
 
+  it("a trailing line comment cannot open a block that hides later code", () => {
+    const src = ["foo(); // see /dev/*", "const o = page.url.origin;"];
+    expect(originReads(src.join("\n"))).toEqual([2]);
+  });
+
   it("an HTML comment in markup is masked", () => {
     expect(originReads("<!-- {page.url.origin} -->\n<p>x</p>")).toEqual([]);
   });
@@ -250,7 +257,7 @@ describe("slices never read the page URL directly", () => {
     );
     expect(
       offenders,
-      "a slice that imports $app/state or $app/stores reads the page URL directly and can ship the placeholder origin: take the origin through $lib/seo's siteOrigin instead",
+      "a slice that imports $app/state or $app/stores can read the page URL and ship the placeholder origin: have the route pass in an origin from $lib/seo's siteOrigin",
     ).toEqual([]);
   });
 });
