@@ -139,16 +139,22 @@ async function darkestBehind(page: Page, link: Locator): Promise<number[]> {
   }, shot);
 }
 
-/** The photograph has loaded. It is lazy, and an unloaded one is a white ground
- *  that every ink here passes on. */
+/** The closing band's photograph is there and decoded. It is lazy, and without
+ *  it the ground is white, which every ink here passes on. */
 async function photoLoaded(link: Locator) {
   await link.scrollIntoViewIfNeeded();
   await expect
-    .poll(() =>
-      link.evaluate((el) => {
-        const imgs = [...el.closest("section")!.querySelectorAll("img")];
-        return imgs.every((img) => img.complete && img.naturalWidth > 0);
-      }),
+    .poll(
+      () =>
+        link.evaluate(async (el) => {
+          const photo = [
+            ...(el.closest("section")?.querySelectorAll("img") ?? []),
+          ].find((img) => img.getBoundingClientRect().width >= innerWidth);
+          if (!photo?.complete || !photo.naturalWidth) return false;
+          await photo.decode();
+          return true;
+        }),
+      { message: "the photograph behind the label" },
     )
     .toBe(true);
 }
