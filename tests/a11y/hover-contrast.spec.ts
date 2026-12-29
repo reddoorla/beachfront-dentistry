@@ -4,7 +4,8 @@ import type { Locator, Page } from "@playwright/test";
 /**
  * Text keeps AA contrast while the pointer is on it (#81). axe audits a page at
  * rest, so a hover that fades its own label is invisible to pages.spec.ts:
- * `hover:opacity-60` shipped the footer's links at 2.70:1. The menu overlay
+ * `hover:opacity-60` shipped the footer's links at 2.70:1. axe cannot judge
+ * text on a photograph either, so a `photo` case is measured at rest as well. The menu overlay
  * sits on a photograph and has its own spec, menu-wash-contrast.spec.ts.
  *
  * What a reader sees is measured: the ink through every opacity above it, over
@@ -138,10 +139,30 @@ async function darkestBehind(page: Page, link: Locator): Promise<number[]> {
   }, shot);
 }
 
+/** The closing band's photograph is there and decoded. It is lazy, and without
+ *  it the ground is white, which every ink here passes on. */
+async function photoLoaded(link: Locator) {
+  await link.scrollIntoViewIfNeeded();
+  await expect
+    .poll(
+      () =>
+        link.evaluate(async (el) => {
+          const photo = [
+            ...(el.closest("section")?.querySelectorAll("img") ?? []),
+          ].find((img) => img.getBoundingClientRect().width >= innerWidth);
+          if (!photo?.complete || !photo.naturalWidth) return false;
+          await photo.decode();
+          return true;
+        }),
+      { message: "the photograph behind the label" },
+    )
+    .toBe(true);
+}
+
 for (const width of [390, 900, 1440]) {
   for (const { path, name, links, photo, content } of CASES) {
     test(
-      `${name} hold AA while hovered @${width}`,
+      `${name} hold AA while hovered${photo ? " and at rest" : ""} @${width}`,
       // The band's photo and the first-visit list are Prismic content, and
       // publishing must not turn the merge gate red, so those run nightly.
       { tag: content ? [] : "@smoke" },
@@ -153,17 +174,21 @@ for (const width of [390, 900, 1440]) {
         for (let i = 0; i < (await all.count()); i++) {
           const link = all.nth(i);
           if (!(await link.textContent())?.trim()) continue;
-          await link.hover();
-          await expect
-            .poll(() => link.evaluate((a) => a.matches(":hover")))
-            .toBe(true);
-          await settled(link);
-          const ground = photo ? await darkestBehind(page, link) : null;
-          for (const r of await link.evaluate(measure, ground)) {
-            measured++;
-            expect
-              .soft(r.ratio, `"${r.text}" hovered needs ${r.need}:1`)
-              .toBeGreaterThanOrEqual(r.need);
+          if (photo) await photoLoaded(link);
+          for (const state of photo ? ["at rest", "hovered"] : ["hovered"]) {
+            if (state === "hovered") await link.hover();
+            else await page.mouse.move(0, 0);
+            await expect
+              .poll(() => link.evaluate((a) => a.matches(":hover")))
+              .toBe(state === "hovered");
+            await settled(link);
+            const ground = photo ? await darkestBehind(page, link) : null;
+            for (const r of await link.evaluate(measure, ground)) {
+              measured++;
+              expect
+                .soft(r.ratio, `"${r.text}" ${state} needs ${r.need}:1`)
+                .toBeGreaterThanOrEqual(r.need);
+            }
           }
         }
         expect(measured, `${name} measured`).toBeGreaterThan(0);
