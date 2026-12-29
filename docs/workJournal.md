@@ -1257,3 +1257,21 @@ The fleet-wide issue cleanup (reddoorla/reddoor-workspace P1-168) gave one sessi
 **Left alone.** "Read Reviews" at rest is 4.38:1 at its worst pixel on a phone (14px, needs 4.5), as on live. `matching/build-spec.mjs --check` still has to reach the match-harness template in reddoorla/reddoor-maintenance.
 
 Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26, beachfront issues).
+
+## 2026-12-29 — What was left of the issue cleanup: a label's ink, a title off the screen, and #81 written down (#215, #216, into `staging`)
+
+Three small jobs were waiting for #211 to go live (reddoorla/reddoor-workspace P1-168).
+
+**The headshot name disc stays.** The operator chose the match to the old site over a readable disc, so `matching/LEDGER.md` records it as a known AA gap and #81 closes on that record.
+
+**"Read Reviews" at rest** was 4.26:1 at 385 and 4.37:1 at 390 on the closing band's sky. `#335668`, one step darker in the same hue, clears 4.5. It applies at every width: a phone-only class would have needed an `xs:text-…` to undo it, and that outranks `group-hover:text-…`.
+
+**"Full Reconstruction" ran off the screen.** The report named phones. Measuring 83 pages at 10 widths found the same word also cut from 992 to about 1090, where the title jumps to 140px, and "Discoloration" and "Nightguards" cut at 320 to 360. A word cannot wrap, so the title now shrinks to fit its longest one, estimated at 0.53em a letter. On phones, words of 11 to 13 letters shrink only below 390, so no other title moves at 390.
+
+**Beliefs corrected on contact.**
+
+- "Read Reviews" on phones is not only a colour problem. Below 385 the label crosses the island in the photo (as low as 1.07:1 at 375), and at 320 the footer wave covers its first letters. The nightly spec looks at 390, just above where it starts. No ink fixes a position, so that went to the cleanup's lead as a layout question.
+- The first heading sweep changed the window size and measured at once, and read 72px titles at 1024, where they are 140. It named a dozen titles that were fine. Wait for `innerWidth` and two frames.
+- `naturalWidth` on an image with a `srcset` is the width it is shown at, not the file's: a "has the big photo loaded" check written as `> 1000` failed at 390 and 900 and passed at 1440. Its replacement passed with no photo at all, because the button's own icons satisfied it; the review caught that. It now has to find the photo.
+
+Usage: recorded in the home base entry for this session (`journal/`, 2026-12-29, Beachfront).
