@@ -168,7 +168,7 @@
          -144/-83/-60/-39 at 1440/834/600/390 in one declaration (the old flat
          -39px was 44px short at 834). -->
     <div
-      class="relative isolate min-h-[70vw] w-full overflow-hidden md:min-h-[640px] lg:min-h-[800px]"
+      class="relative isolate min-h-[max(70vw,273px)] w-full overflow-hidden md:min-h-[640px] lg:min-h-[800px]"
     >
       <HeroBackgroundImage image={backgroundImage ?? {}} preload={false} />
       <!-- White for the top ~18% fading to clear by ~60%, so the heading above
