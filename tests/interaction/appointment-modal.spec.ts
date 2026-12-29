@@ -649,3 +649,93 @@ test("a failure lands above the fields and barely moves the submit button", asyn
   // the panel has stopped being centred.
   expect(moved).toBeLessThan(growth * 0.75);
 });
+
+test(
+  "a failure from the real action reaches the visitor, who keeps what they typed",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    // The two failure tests above answer the POST themselves, with a body
+    // written by hand. What the framework really sends has changed under this
+    // form once (kit 2 answered a failed action 200, kit 3 the failure's own
+    // status, #93), so this one asks the server. The body is replaced with one
+    // the action cannot parse: it fails before it reads any configuration, so
+    // nothing is ever forwarded, whatever the environment holds.
+    await gotoContact(page);
+    await page.route("**/contact-us**", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      await route.continue({ postData: "not multipart" });
+    });
+    await openModal(page);
+    await page.fill('dialog input[name="name"]', "Casey Patient");
+    await page.fill('dialog input[name="email"]', "casey@example.com");
+    await page.fill('dialog input[name="phone"]', "3103789241");
+
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST"),
+      page.click(SUBMIT),
+    ]);
+    expect((await response.json()).type, "the action failed").toBe("failure");
+    // The action's own message, not the modal's FALLBACK_ERROR for a lost one.
+    const alert = page.locator('dialog [role="alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).not.toContainText("sending your request");
+    await expect(page.locator('dialog input[name="name"]')).toHaveValue(
+      "Casey Patient",
+    );
+    await expect(page.locator(SUBMIT)).toBeEnabled();
+  },
+);
+
+test("Turnstile's box is reserved before its iframe arrives", async ({
+  page,
+}) => {
+  // Two coupled heights: the mount's own and Cloudflare's iframe. If the
+  // iframe is the taller, the submit button drops under the visitor's pointer
+  // when it lands (#75). It needs the real iframe, so this uses the network and
+  // Cloudflare's always-pass test sitekey, and is not @smoke. The sitekey goes
+  // into the served page, because the suite's server runs with none.
+  let injected = false;
+  await page.route("**/contact-us", async (route) => {
+    if (route.request().resourceType() !== "document") return route.fallback();
+    const response = await route.fetch();
+    const html = (await response.text()).replace(
+      /PUBLIC_TURNSTILE_SITE_KEY:\s*(void 0|"[^"]*")/,
+      () => {
+        injected = true;
+        return 'PUBLIC_TURNSTILE_SITE_KEY:"1x00000000000000000000AA"';
+      },
+    );
+    await route.fulfill({ response, body: html });
+  });
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("https://challenges.cloudflare.com/**", async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await gotoContact(page);
+  expect(injected, "the page carries the test sitekey").toBe(true);
+  await openModal(page);
+  await settle(page);
+  const measure = () =>
+    page.evaluate((sel) => {
+      const mount = document.querySelector("dialog .cf-turnstile")!;
+      return {
+        submitY: document.querySelector(sel)!.getBoundingClientRect().y,
+        mount: mount.getBoundingClientRect().height,
+        widget: mount.firstElementChild?.getBoundingClientRect().height ?? 0,
+      };
+    }, SUBMIT);
+
+  const before = await measure();
+  expect(before.widget, "nothing is in the box yet").toBe(0);
+  release();
+  await expect
+    .poll(async () => (await measure()).widget, { timeout: 20_000 })
+    .toBeGreaterThan(0);
+  await settle(page);
+  const after = await measure();
+  expect(before.mount).toBeGreaterThanOrEqual(after.widget);
+  expect(after.submitY).toBeCloseTo(before.submitY, 0);
+});

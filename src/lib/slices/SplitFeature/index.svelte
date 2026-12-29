@@ -2,6 +2,7 @@
   import { PrismicRichText } from "@prismicio/svelte";
   import {
     bandFor,
+    GRID_GUTTER,
     type Presentation,
     type RenderMedia,
   } from "$lib/blux/presentation";
@@ -45,10 +46,12 @@
     <BandContent {band}>
       <!--
         Two columns with a horizontal gutter between them at md: up, mirroring
-        Blux's ~4% column gutter. The gutter is reserved out of each cell's basis
-        (half of 4% per cell) so the columns still fit on one line — a plain
-        gap-x with basis summing to 100% would push past the row and wrap. On
-        mobile the columns stack (basis-full) and gap-y-8 spaces them instead.
+        Blux's column gutter (GRID_GUTTER, set on the row as --blux-gutter). The
+        gutter is reserved out of each cell's basis (half of the gutter per cell,
+        calc(var(--cell-basis) - var(--blux-gutter) / 2)) so the columns still
+        fit on one line — a plain gap-x with basis summing to 100% would push
+        past the row and wrap. On mobile the columns stack (basis-full) and
+        gap-y-8 spaces them instead.
 
         A FRAMED split (media.minHeight — the source pins the row at e.g. 90vh)
         stretches both columns to the frame instead of centering them: the
@@ -57,15 +60,16 @@
         reserved frame IS the design.
       -->
       <div
-        class="flex w-full flex-wrap gap-y-8 md:gap-x-[4%] {split.media
-          .minHeight
+        class="flex w-full flex-wrap gap-y-8 md:gap-x-(--blux-gutter) {split
+          .media.minHeight
           ? 'md:items-stretch'
           : 'items-center'}"
+        style:--blux-gutter="{GRID_GUTTER}%"
         class:flex-row-reverse={split.mediaSide === "left"}
       >
         <div
           data-split-cell
-          class="min-w-0 grow basis-full text-left md:basis-[calc(var(--cell-basis)_-_2%)] {split
+          class="min-w-0 grow basis-full text-left md:basis-[calc(var(--cell-basis)_-_var(--blux-gutter)_/_2)] {split
             .media.minHeight
             ? ''
             : 'md:pt-20'}"
@@ -79,7 +83,7 @@
         </div>
         <div
           data-split-cell
-          class="min-w-0 grow basis-full md:basis-[calc(var(--cell-basis)_-_2%)] {split
+          class="min-w-0 grow basis-full md:basis-[calc(var(--cell-basis)_-_var(--blux-gutter)_/_2)] {split
             .media.minHeight
             ? ''
             : 'md:pt-[100px]'}"

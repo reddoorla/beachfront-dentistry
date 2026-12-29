@@ -1236,3 +1236,24 @@ The first run of the weekly worker for held bumps (reddoorla/reddoor-workspace `
 The a11y audit in CI is much stricter from 0.102.0 on, and passes with 0 violations. It scans only the two `/dev` fixtures, so that says nothing about the real pages (#200).
 
 Usage: recorded in the home base entry for this session (`journal/`, 2026-12-24, held bumps continued), because one session did five repos.
+
+## 2026-12-26 — Twenty old issues fixed, one left with a question (#203, #205, #206, #207, #208, #209, into `staging`)
+
+The fleet-wide issue cleanup (reddoorla/reddoor-workspace P1-168) gave one session this repo's 21 open agent-filed issues. Twenty are fixed. #81 stays open for one place: the name shown over a team headshot on hover is white on a 65% cyan disc, as low as 2.07:1 over a light photo (computed). A readable disc covers more of the face, so that is the operator's to choose.
+
+**What a visitor meets.** Hovered text no longer fades: the footer links went from 2.70:1 to 4.58:1, and the menu, "Read Reviews" and the first-visit rows change ink too. Without scripts, and before they run, the team slider is drawn at its final size; at 900 it used to cut "Dr. Michael Hopkins" off mid-name. The booking form's submit button no longer moves 7px when the spam check loads. A search description cut from body text ends at a word.
+
+**Two approved shades were wrong over the real photo.** The menu's `#b7d6e0` was computed at 3.33:1 on the flat wash and measured 2.92:1 over the picture at 1440, so it ships as `#c2dce5` (about 3.1). Deep teal on "Read Reviews" was 3.08:1 on the phone's sky, so that is `#0a5975`. A ratio computed on a flat colour does not hold on a photograph.
+
+**The test found the bug its issue did not describe.** #75 asked for a check that the 65px reserved for Turnstile is enough. The iframe is 65px, but it sat on a text line, so the box grew to 72. `leading-0` fixes it.
+
+**Beliefs corrected on contact.**
+
+- A hover test that polls `:hover` and then reads the colour can read the resting one. Reduced motion here leaves a 0.01ms transition, not none, so until a frame passes the old ink is still computed. The first version caught one faded footer link of five and still counted as red. It now waits for the element's animations, and all five go red. A mutation that turns a loop red proves only the link that failed.
+- The PR text for #141 said a retried booking was refused. It never was: a spent token is screened as a failed check, and this site does not require the check.
+- Removing "Closes #81" from a PR body is not enough. This repo's squash message is built from commit messages, so #204 was replaced by #209.
+- The origin check first flagged every dotless or IP host in the build, which includes editors' text, so a typo in a Prismic link would have blocked every merge. It now names the hosts a broken origin turns into, and is strict only about the canonical, `og:url`, sitemap and robots addresses.
+
+**Left alone.** "Read Reviews" at rest is 4.38:1 at its worst pixel on a phone (14px, needs 4.5), as on live. `matching/build-spec.mjs --check` still has to reach the match-harness template in reddoorla/reddoor-maintenance.
+
+Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26, beachfront issues).

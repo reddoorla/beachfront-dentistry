@@ -507,3 +507,61 @@ test(
     for (const t of titles) expect(t?.trim()).toBeTruthy();
   },
 );
+
+test(
+  "a keyboard user can see when focus is inside the map",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    // MapEmbed.focus.test.ts dispatches the window `blur` itself, so it proves
+    // the handler and not its premise: that a real browser fires one, with
+    // `activeElement` already on the frame, when Tab crosses into it (#76).
+    // The map is answered locally, from Google's origin, so the frame stays
+    // cross-origin and the gate needs no network.
+    await page.route(/google\.com\/maps/, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<button>Map control</button>",
+      }),
+    );
+    await page.goto("/", { waitUntil: "load" });
+    const frame = page.locator('footer iframe[src*="google.com/maps"]');
+    await frame.scrollIntoViewIfNeeded();
+    await expect(
+      frame.contentFrame().getByRole("button", { name: "Map control" }),
+    ).toBeVisible();
+    // The handler is attached by hydration, which has finished once kit takes
+    // over scroll restoration; two frames let its effects run.
+    await page.waitForFunction(() => history.scrollRestoration === "manual");
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    const wrapper = frame.locator("xpath=..");
+    await expect(wrapper).not.toHaveAttribute("data-map-focus");
+
+    // Start on the last control before the map, then Tab as a visitor would.
+    await frame.evaluate((map) => {
+      const before = [
+        ...document.querySelectorAll<HTMLElement>("a[href], button"),
+      ].filter(
+        (el) =>
+          el.checkVisibility() &&
+          !el.closest("[inert]") &&
+          map.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING,
+      );
+      before.at(-1)!.focus();
+    });
+    const onMap = () => frame.evaluate((map) => document.activeElement === map);
+    expect(await onMap()).toBe(false);
+    for (let i = 0; i < 5 && !(await onMap()); i++)
+      await page.keyboard.press("Tab");
+    expect(await onMap(), "Tab reaches the map").toBe(true);
+    await expect(wrapper).toHaveAttribute("data-map-focus", "true");
+
+    await page.keyboard.press("Shift+Tab");
+    await expect(wrapper).not.toHaveAttribute("data-map-focus");
+    expect(await onMap(), "Shift+Tab leaves the map").toBe(false);
+  },
+);

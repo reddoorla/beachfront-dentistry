@@ -77,6 +77,21 @@ describe("BluxCell visual fields", () => {
       `calc(50% - ${GRID_GUTTER / 2}%)`,
     );
   });
+
+  it("sets --blux-gutter on the subgrid row from GRID_GUTTER", () => {
+    const cell = {
+      kind: "subgrid",
+      subgrid: [
+        { kind: "text", title: rt("heading4", "L") },
+        { kind: "text", title: rt("heading4", "R") },
+      ],
+    } as unknown as BluxCellData;
+    const { container } = render(BluxCell, { props: { cell, basis: "100%" } });
+    const subgrid = container.querySelector(".blux-subgrid") as HTMLElement;
+    expect(subgrid.style.getPropertyValue("--blux-gutter")).toBe(
+      `${GRID_GUTTER}%`,
+    );
+  });
 });
 
 describe("BluxCell image_embed (doubly-nested subgrid media)", () => {

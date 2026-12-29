@@ -193,7 +193,7 @@
   // the track offset, whose gutter is a percentage below 768 and steps 8% → 5%.
   // Every tablet/xs prop falls back to its desktop counterpart, so a caller
   // that sets none behaves exactly as before.
-  const tier = $derived(
+  const tier: Tier = $derived(
     viewport.width >= 992
       ? "lg"
       : viewport.width >= 768
@@ -202,31 +202,52 @@
           ? "xs"
           : "sm",
   );
-  const activeItemWidth = $derived(
+  type Tier = "sm" | "xs" | "md" | "lg";
+  const itemWidthAt = (t: Tier) =>
     mode === "fade"
       ? undefined
-      : tier === "lg"
+      : t === "lg"
         ? itemWidth
-        : tier === "md"
+        : t === "md"
           ? (tabletItemWidth ?? itemWidth)
-          : mobileItemWidth,
-  );
-  const fixedMode = $derived(!!activeItemWidth);
-  const currentGap = $derived(
-    tier === "lg" ? gap : tier === "md" ? (tabletGap ?? gap) : mobileGap,
-  );
-  // The first cell's left offset — only meaningful in fixed-cell mode.
-  const currentPadStart = $derived(
-    !fixedMode
+          : mobileItemWidth;
+  const gapAt = (t: Tier) =>
+    t === "lg" ? gap : t === "md" ? (tabletGap ?? gap) : mobileGap;
+  // The first cell's left offset, only meaningful in fixed-cell mode.
+  const padStartAt = (t: Tier) =>
+    !itemWidthAt(t)
       ? "0px"
-      : tier === "lg"
+      : t === "lg"
         ? (trackPadStart ?? "0px")
-        : tier === "md"
+        : t === "md"
           ? (tabletTrackPadStart ?? trackPadStart ?? "0px")
-          : tier === "xs"
+          : t === "xs"
             ? (xsTrackPadStart ?? mobileTrackPadStart ?? "0px")
-            : (mobileTrackPadStart ?? "0px"),
+            : (mobileTrackPadStart ?? "0px");
+  const cellWidthAt = (t: Tier) => {
+    const fixed = itemWidthAt(t);
+    if (fixed) return fixed;
+    const n = t === "lg" || t === "md" ? cardsPerView : mobileCardsPerView;
+    return n > 1 ? `calc((100% - ${n - 1} * ${gapAt(t)}) / ${n})` : "100%";
+  };
+  // Every tier's box sizes, written into the markup and picked by the media
+  // queries in <style>. The server does not know the screen's width, so sizes
+  // chosen from `tier` drew the desktop row on every phone and tablet until
+  // hydration, and for good without JS (#119). `tier` still drives what only a
+  // script does: arrow travel, `inert` and the track's transform.
+  const layoutVars = $derived(
+    (["sm", "xs", "md", "lg"] as const)
+      .map(
+        (t) =>
+          `--slider-cell-${t}: ${cellWidthAt(t)}; --slider-gap-${t}: ${gapAt(t)}; --slider-pad-${t}: ${padStartAt(t)};`,
+      )
+      .join(" "),
   );
+
+  const activeItemWidth = $derived(itemWidthAt(tier));
+  const fixedMode = $derived(!!activeItemWidth);
+  const currentGap = $derived(gapAt(tier));
+  const currentPadStart = $derived(padStartAt(tier));
 
   const responsiveCardsPerView = $derived.by(() => {
     if (mode === "fade") return 1;
@@ -466,10 +487,10 @@
     {#if mode === "slide"}
       <div
         bind:this={trackEl}
-        class="flex {snapping
+        class="slider-track flex {snapping
           ? 'transition-none'
           : 'transition-transform'} {transitionClass}"
-        style="transform: {translateValue}; gap: {currentGap}; padding-left: {currentPadStart};"
+        style="{layoutVars} transform: {translateValue};"
       >
         <!-- Keyed so that when the infinite track engages, the cells already
              on screen BECOME the middle copy (same nodes, moved) and only the
@@ -480,19 +501,12 @@
                copies when the track engages keeps the mark it was born with. -->
           {@const offscreen = untrack(() => !cellOnScreen(i))}
           <div
-            class="w-full shrink-0 {slideClass}"
+            class="slider-cell shrink-0 {slideClass}"
             role="group"
             aria-roledescription="slide"
             aria-label="{(i % itemCount) + 1} of {itemCount}"
             aria-hidden={slideVisible(i) ? undefined : "true"}
             inert={!slideVisible(i)}
-            style={fixedMode
-              ? `width: ${activeItemWidth};`
-              : viewport.width >= 768
-                ? `width: calc((100% - ${cardsPerView - 1} * ${gap}) / ${cardsPerView});`
-                : mobileCardsPerView > 1
-                  ? `width: calc((100% - ${mobileCardsPerView - 1} * ${mobileGap}) / ${mobileCardsPerView});`
-                  : ""}
           >
             {@render children({
               index: i % itemCount,
@@ -717,3 +731,41 @@
     </div>
   {/if}
 </div>
+
+<style>
+  /* The same breakpoints as `tier` in the script; change both. */
+  .slider-track {
+    gap: var(--slider-gap-sm);
+    padding-left: var(--slider-pad-sm);
+  }
+  .slider-cell {
+    width: var(--slider-cell-sm);
+  }
+  @media (min-width: 480px) {
+    .slider-track {
+      gap: var(--slider-gap-xs);
+      padding-left: var(--slider-pad-xs);
+    }
+    .slider-cell {
+      width: var(--slider-cell-xs);
+    }
+  }
+  @media (min-width: 768px) {
+    .slider-track {
+      gap: var(--slider-gap-md);
+      padding-left: var(--slider-pad-md);
+    }
+    .slider-cell {
+      width: var(--slider-cell-md);
+    }
+  }
+  @media (min-width: 992px) {
+    .slider-track {
+      gap: var(--slider-gap-lg);
+      padding-left: var(--slider-pad-lg);
+    }
+    .slider-cell {
+      width: var(--slider-cell-lg);
+    }
+  }
+</style>

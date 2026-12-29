@@ -22,10 +22,23 @@ import {
 
 /** Search-result snippets cut around here. Authored text (the Meta
  *  Description, a summary or teaser) is never cut: a search engine shortens it
- *  at a word. The body-text fallback keeps the routes' existing hard slice at
- *  155, which can end mid-word (unchanged by this tab; see the issue linked
- *  from beachfront-dentistry#153). */
+ *  at a word. The body-text fallback cuts at the last whitespace at or before
+ *  this index (see truncateAtWord), so it never ends mid-word; it hard-cuts at
+ *  this index only when the text has no whitespace in the second half. */
 export const META_DESCRIPTION_MAX = 155;
+
+/** Returns `text` unchanged when it fits in `max`. Otherwise cuts at the last
+ *  whitespace at or before index `max` (whitespace AT `max` keeps all `max`
+ *  chars) and trims trailing whitespace. Hard-cuts at `max` when the second
+ *  half of the range has no whitespace, so a long URL cannot leave a
+ *  description of one word. No ellipsis is added. */
+export function truncateAtWord(text: string, max: number): string {
+  if (text.length <= max) return text;
+  for (let i = max; i > max / 2; i--) {
+    if (/\s/.test(text[i])) return text.slice(0, i).trimEnd();
+  }
+  return text.slice(0, max);
+}
 
 export interface DetailMetaInput {
   /** The tab's Meta Title (`seo_title` on news_article, `meta_title` elsewhere). */
@@ -57,12 +70,15 @@ export function detailMeta(input: DetailMetaInput): DetailMeta {
     : undefined;
   const image =
     metaImage ?? (isFilled.image(input.media) ? input.media : undefined);
+  const bodyText = text(asText(input.body ?? []));
+  const bodyDescription =
+    bodyText === undefined
+      ? undefined
+      : truncateAtWord(bodyText, META_DESCRIPTION_MAX);
   return {
     meta_title: text(input.seoTitle) ?? text(input.legacyMetaTitle),
     meta_description:
-      text(input.metaDescription) ??
-      text(input.excerpt) ??
-      text(asText(input.body ?? []))?.slice(0, META_DESCRIPTION_MAX),
+      text(input.metaDescription) ?? text(input.excerpt) ?? bodyDescription,
     meta_image: image?.url ?? undefined,
     // Only the tab's own image brings its alt. A main image's alt is often
     // another page's name, because the library's photos are shared (an

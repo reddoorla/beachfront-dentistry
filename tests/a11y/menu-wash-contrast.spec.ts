@@ -46,7 +46,7 @@ type Row = {
   bold: boolean;
 };
 
-const measure = async () => {
+const measure = async (only: number | null) => {
   const lum = ([r, g, b]: number[]) => {
     const f = (c: number) => {
       c /= 255;
@@ -107,7 +107,8 @@ const measure = async () => {
     [0, 1, 2].map((k) => top.rgb[k] * top.a + under[k] * (1 - top.a));
 
   const rows: Row[] = [];
-  for (const a of Array.from(dialog.querySelectorAll("a"))) {
+  for (const [i, a] of Array.from(dialog.querySelectorAll("a")).entries()) {
+    if (only !== null && i !== only) continue;
     const label = (a.textContent || "").trim();
     if (!label) continue;
     const r = a.getBoundingClientRect();
@@ -141,6 +142,12 @@ const measure = async () => {
   return { rows, washRGB, washA };
 };
 
+// WCAG 2.1 AA 1.4.3: large text (>=24px, or >=18.66px bold) needs 3.0:1,
+// everything else 4.5:1. The mobile pill labels are 15px — the reason the
+// wash could not simply stay a lighter tone.
+const floor = (r: Row) =>
+  r.fontPx >= 24 || (r.bold && r.fontPx >= 18.66) ? 3.0 : 4.5;
+
 for (const width of WIDTHS) {
   test(
     `the open menu holds AA on every link @${width}`,
@@ -155,23 +162,66 @@ for (const width of WIDTHS) {
       await page.getByLabel("Open menu").click();
       await expect(page.getByRole("dialog")).toBeVisible();
 
-      const { rows } = await page.evaluate(measure);
+      const { rows } = await page.evaluate(measure, null);
 
       // Guard the guard: with no links measured, a per-link loop would pass
       // vacuously.
       expect(rows.length, "links measured in the overlay").toBeGreaterThan(0);
 
       for (const r of rows) {
-        // WCAG 2.1 AA 1.4.3: large text (>=24px, or >=18.66px bold) needs 3.0:1,
-        // everything else 4.5:1. The mobile pill labels are 15px — the reason the
-        // wash could not simply stay a lighter tone.
-        const large = r.fontPx >= 24 || (r.bold && r.fontPx >= 18.66);
-        const need = large ? 3.0 : 4.5;
+        const need = floor(r);
         expect(
           r.worst,
           `"${r.label}" at ${r.fontPx}px needs ${need}:1 on the menu wash`,
         ).toBeGreaterThanOrEqual(need);
       }
+    },
+  );
+
+  test(
+    `the open menu holds AA on every link while it is hovered @${width}`,
+    { tag: "@smoke" },
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/", { waitUntil: "networkidle" });
+      await page.getByLabel("Open menu").click();
+      const links = page.getByRole("dialog").locator("a");
+      await expect(links.first()).toBeVisible();
+
+      let changed = 0;
+      let measured = 0;
+      for (let i = 0; i < (await links.count()); i++) {
+        const link = links.nth(i);
+        if (!(await link.textContent())?.trim()) continue;
+        const ink = () => link.evaluate((a) => getComputedStyle(a).color);
+        const rest = await ink();
+        await link.hover();
+        await expect
+          .poll(() => link.evaluate((a) => a.matches(":hover")))
+          .toBe(true);
+        // Reduced motion leaves a 0.01ms transition, not none: let it finish.
+        await link.evaluate(async (a) => {
+          await new Promise(requestAnimationFrame);
+          await Promise.all(
+            a
+              .getAnimations({ subtree: true })
+              .map((t) => t.finished.catch(() => {})),
+          );
+        });
+        const {
+          rows: [row],
+        } = await page.evaluate(measure, i);
+        if ((await ink()) !== rest) changed++;
+        measured++;
+        expect(
+          row.worst,
+          `"${row.label}" hovered, at ${row.fontPx}px, needs ${floor(row)}:1 on the menu wash`,
+        ).toBeGreaterThanOrEqual(floor(row));
+      }
+      expect(measured, "links measured in the overlay").toBeGreaterThan(0);
+      // The control: Playwright's hover reaches the links' hover styles at all.
+      expect(changed, "links whose ink answers a hover").toBeGreaterThan(0);
     },
   );
 }

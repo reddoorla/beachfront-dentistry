@@ -155,9 +155,12 @@
           {item.text}
         </a>
       {:else if item.href}
+        <!-- Hover changes the INK, never the element's opacity: the old 60%
+             fade took these to 2.70:1 on the canvas; the deep teal is 4.58:1
+             (#81). -->
         <a
           {...linkAttrs(item.href)}
-          class="transition-opacity hover:opacity-60 {linkRhythm
+          class="transition-colors hover:text-primary-deep {linkRhythm
             ? 'my-[6px] first:mt-0 md:my-[8px] lg:my-[10px]'
             : ''}"
         >

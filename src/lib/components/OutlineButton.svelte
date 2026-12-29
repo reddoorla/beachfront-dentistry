@@ -110,6 +110,9 @@
       "border-white text-white hover:bg-white hover:text-[#0e7799] focus-visible:ring-white focus-visible:ring-offset-primary-deep",
   };
 
+  /** Every colourway, so OutlineButton.test.ts can refuse an unmeasured one. */
+  export const PILL_VARIANTS = Object.keys(PILL_COLOURWAY) as PillVariant[];
+
   /** Shape + focus mechanics every pill shares, colourway-independent.
    *
    * `whitespace-nowrap` because the box is `line-height:0` (see `sizing`

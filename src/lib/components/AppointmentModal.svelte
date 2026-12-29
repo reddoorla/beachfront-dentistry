@@ -59,6 +59,7 @@
   // appointment, that is a lost patient, silently.
   let errorMessage = $state("");
   let submitting = $state(false);
+  let turnstileWidget = $state<TurnstileWidget>();
 
   /** The failure alert. It lives above the fields now (see the markup), which
    *  puts it at the top of the panel's own scroll container — on a short
@@ -167,6 +168,10 @@
             submitted = true;
             return;
           }
+          // Central ingest may have spent the Turnstile token before it failed,
+          // and a spent token reads as `timeout-or-duplicate` on the retry
+          // (#141). The form stays up here, so the widget has to start over.
+          turnstileWidget?.reset();
           // `update()` is deliberately NOT called. It would reset the form's
           // values, and the one thing a visitor must not lose after a failed
           // submit is what they just typed — the fields are bound to state
@@ -247,7 +252,7 @@
            this opens is narrowed by warmTurnstile above.
            AppointmentModal.turnstile.test.ts pins it. -->
       {#if everOpened}
-        <TurnstileWidget />
+        <TurnstileWidget bind:this={turnstileWidget} />
       {/if}
 
       <!-- The last click in the booking flow, and it used to acknowledge

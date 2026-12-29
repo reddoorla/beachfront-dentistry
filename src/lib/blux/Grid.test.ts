@@ -54,8 +54,7 @@ describe("Grid (recursive fallback)", () => {
   it("applies the same column gutter the cell bases reserve (GRID_GUTTER)", () => {
     const { container } = render(Grid, { props: { node: tree } });
     const row = container.querySelector("[data-grid-row]") as HTMLElement;
-    const gutter = /(?:^|\s)md:gap-x-\[([\d.]+)%\]/.exec(row.className)?.[1];
-    expect(Number(gutter)).toBe(GRID_GUTTER);
+    expect(row.style.getPropertyValue("--blux-gutter")).toBe(`${GRID_GUTTER}%`);
   });
 
   it("renders raw html verbatim and a placeholder for widgets", () => {

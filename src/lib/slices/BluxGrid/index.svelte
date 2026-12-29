@@ -2,6 +2,7 @@
   import { PrismicImage, PrismicRichText } from "@prismicio/svelte";
   import { isFilled, type Content } from "@prismicio/client";
   import BluxCell from "$lib/blux-catalog/BluxCell.svelte";
+  import { GRID_GUTTER } from "$lib/blux-catalog/layout";
   import BluxWidget from "$lib/blux-catalog/BluxWidget.svelte";
   import type { BluxCellData } from "$lib/blux-catalog/cell";
   import { gridCellBasis } from "$lib/blux-catalog/layout";
@@ -78,6 +79,7 @@
     data-columns={columns}
     data-align={slice.primary.vertical_align}
     style={cellsStyle}
+    style:--blux-gutter="{GRID_GUTTER}%"
   >
     {#each cells as cell, i (cell)}
       <BluxCell cell={cell as unknown as BluxCellData} basis={bases[i]} />
