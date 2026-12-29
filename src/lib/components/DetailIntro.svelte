@@ -39,25 +39,26 @@
   // An xl title whose longest word is wider than its column shrinks until the
   // word fits, since a single word cannot wrap: "Reconstruction" ran 35px past
   // a 390 screen and 68px past a 1024 one. `--word` estimates that word's width
-  // in ems; the thin slab runs 0.49 to 0.53em a letter in words this long.
-  // Words of 11 to 13 letters already fit from 390 up, so they only shrink
-  // below it. Every other title keeps live's sizes, and so does a long one
-  // wherever it fits (the `min()`).
+  // in ems; the thin slab runs 0.49 to 0.53em a letter in words this long. A
+  // hyphen counts as a break, as it does in the browser.
+  // The `min()` keeps live's size wherever the word fits. On phones, words of
+  // 11 to 13 letters shrink only below 390, so today's titles keep live's 56px
+  // there ("Discoloration", the widest, ends 15px inside the screen).
   const longestWord = $derived(
-    Math.max(...title.split(/\s+/).map((word) => word.length)),
+    Math.max(...title.split(/[\s-]+/).map((word) => word.length)),
   );
-  const xlFit = $derived(
+  const xlPhone = $derived(
     longestWord >= 14
-      ? "text-[min(56px,calc((100vw-40px)/var(--word)))] leading-[1.25] md:text-[72px] md:leading-[80px] lg:text-[min(140px,calc((100vw-160px)/var(--word)))] lg:leading-[1.2]"
+      ? "text-[min(56px,calc((100vw-40px)/var(--word)))] leading-[1.25]"
       : longestWord >= 11
-        ? "text-[56px] leading-[70px] max-[389px]:text-[min(56px,calc((100vw-40px)/var(--word)))] max-[389px]:leading-[1.25] md:text-[72px] md:leading-[80px] lg:text-[140px] lg:leading-[168px]"
-        : "text-[56px] leading-[70px] md:text-[72px] md:leading-[80px] lg:text-[140px] lg:leading-[168px]",
+        ? "text-[56px] leading-[70px] max-[390px]:text-[min(56px,calc((100vw-40px)/var(--word)))] max-[390px]:leading-[1.25]"
+        : "text-[56px] leading-[70px]",
   );
   const titleClass = $derived(
     editorial
       ? "max-w-[900px] pt-[8px] text-[36px] leading-[44px] font-light text-balance md:text-[56px] md:leading-[64px] lg:text-[72px] lg:leading-[80px]"
       : titleSize === "xl"
-        ? `font-thin ${xlFit}`
+        ? `font-thin ${xlPhone} md:text-[72px] md:leading-[80px] lg:text-[min(140px,calc((100vw-160px)/var(--word)))] lg:leading-[1.2]`
         : "font-thin pt-[20px] text-[50px] leading-[60px] md:text-[100px] md:leading-[120px] lg:text-[100px] lg:leading-[120px]",
   );
   const ledeClass = $derived(
@@ -99,7 +100,7 @@
     <h1
       class="font-slab {titleClass}"
       data-reveal
-      style="color:{ink};--word:{(longestWord * 0.53).toFixed(2)}"
+      style="color:{ink};--word:{(Math.max(longestWord, 1) * 0.53).toFixed(2)}"
       use:animateIn={ABOVE_FOLD_REVEAL}
     >
       {title}

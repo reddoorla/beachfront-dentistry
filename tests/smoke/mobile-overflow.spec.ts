@@ -37,7 +37,7 @@ const ROUTES = [
   "/contact-us",
   "/services/invisalign",
   // The longest single words in a 56/140px service title: "Reconstruction" ran
-  // off the screen at 320-425 and 992-1091, "Discoloration" at 320-374.
+  // off the screen at 320-425 and 992-1091, "Discoloration" at 320-374 (measured at 320 and 360).
   "/services/full-reconstruction",
   "/services/tooth-discoloration",
   "/questions/how-to-stop-a-toothache-fast",
