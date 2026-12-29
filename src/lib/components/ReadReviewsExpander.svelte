@@ -51,8 +51,12 @@
          px values that used to sit here left mobile at 21px (18px short) and
          desktop at 55px (14px short) — invisible to the pixel gate, caught by
          the style census. -->
+    <!-- One step darker than live's #365b6d, same hue: on a phone this label
+         sits on the closing band's sky, where live's ink is 4.26:1 at 385 and
+         4.37:1 at 390 against a 4.5 floor. One shade at every width, because
+         an `xs:text-…` here would outrank `group-hover:text-…`. -->
     <span
-      class="font-slab mr-3 text-[14px] leading-[2.75] font-light text-[#365b6d] transition-colors group-hover:text-[#0a5975] xs:text-[15px] md:text-[20px] lg:mr-[30px] lg:text-[25px]"
+      class="font-slab mr-3 text-[14px] leading-[2.75] font-light text-[#335668] transition-colors group-hover:text-[#0a5975] xs:text-[15px] md:text-[20px] lg:mr-[30px] lg:text-[25px]"
     >
       Read Reviews
     </span>
