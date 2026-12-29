@@ -36,11 +36,28 @@
   } = $props();
 
   const editorial = $derived(variant === "editorial");
+  // An xl title whose longest word is wider than its column shrinks until the
+  // word fits, since a single word cannot wrap: "Reconstruction" ran 35px past
+  // a 390 screen and 68px past a 1024 one. `--word` estimates that word's width
+  // in ems; the thin slab runs 0.49 to 0.53em a letter in words this long.
+  // Words of 11 to 13 letters already fit from 390 up, so they only shrink
+  // below it. Every other title keeps live's sizes, and so does a long one
+  // wherever it fits (the `min()`).
+  const longestWord = $derived(
+    Math.max(...title.split(/\s+/).map((word) => word.length)),
+  );
+  const xlFit = $derived(
+    longestWord >= 14
+      ? "text-[min(56px,calc((100vw-40px)/var(--word)))] leading-[1.25] md:text-[72px] md:leading-[80px] lg:text-[min(140px,calc((100vw-160px)/var(--word)))] lg:leading-[1.2]"
+      : longestWord >= 11
+        ? "text-[56px] leading-[70px] max-[389px]:text-[min(56px,calc((100vw-40px)/var(--word)))] max-[389px]:leading-[1.25] md:text-[72px] md:leading-[80px] lg:text-[140px] lg:leading-[168px]"
+        : "text-[56px] leading-[70px] md:text-[72px] md:leading-[80px] lg:text-[140px] lg:leading-[168px]",
+  );
   const titleClass = $derived(
     editorial
       ? "max-w-[900px] pt-[8px] text-[36px] leading-[44px] font-light text-balance md:text-[56px] md:leading-[64px] lg:text-[72px] lg:leading-[80px]"
       : titleSize === "xl"
-        ? "font-thin text-[56px] leading-[70px] md:text-[72px] md:leading-[80px] lg:text-[140px] lg:leading-[168px]"
+        ? `font-thin ${xlFit}`
         : "font-thin pt-[20px] text-[50px] leading-[60px] md:text-[100px] md:leading-[120px] lg:text-[100px] lg:leading-[120px]",
   );
   const ledeClass = $derived(
@@ -82,7 +99,7 @@
     <h1
       class="font-slab {titleClass}"
       data-reveal
-      style="color:{ink}"
+      style="color:{ink};--word:{(longestWord * 0.53).toFixed(2)}"
       use:animateIn={ABOVE_FOLD_REVEAL}
     >
       {title}
