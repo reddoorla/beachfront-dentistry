@@ -320,8 +320,9 @@ test.describe(
  * own svg), so this is a deliberate deviation — see matching/LEDGER.md.
  *
  * 320 and 346 are in the matrix on purpose: 320 is WCAG 1.4.10's normative
- * width, and ~346 is where the photo box stops tracking 70vw and pins to its
- * content height, which is the worst point in the band.
+ * width, and ~346 is where the photo box used to stop tracking 70vw and pin to
+ * its content height, the worst point in the band. Since 2026-12-30 the box is
+ * never shorter than its 273px at 390.
  */
 test.describe("Read Reviews opens clear of the footer wave", () => {
   const ROUTES = [
