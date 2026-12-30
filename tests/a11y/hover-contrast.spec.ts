@@ -159,8 +159,10 @@ async function photoLoaded(link: Locator) {
     .toBe(true);
 }
 
-for (const width of [390, 900, 1440]) {
-  for (const { path, name, links, photo, content } of CASES) {
+// A label on a photograph moves over the picture as the width changes, so those
+// cases run on narrow phones too: at 375 "Read Reviews" sat on trees, 1.16:1.
+for (const { path, name, links, photo, content } of CASES) {
+  for (const width of [...(photo ? [320, 360, 375] : []), 390, 900, 1440]) {
     test(
       `${name} hold AA while hovered${photo ? " and at rest" : ""} @${width}`,
       // The band's photo and the first-visit list are Prismic content, and
