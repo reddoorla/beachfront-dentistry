@@ -159,7 +159,10 @@
          by luck), but 336@480 / 455@650, so a fixed 273 ran short across the
          landscape band (page-diff Ready Δh 9–12%). 70vw tracks it; desktop keeps
          the measured ~800px (20rem at the scaled root). Its white-faded top
-         carries the CTAs. -->
+         carries the CTAs. Never shorter than at 390, which live is: the CTAs
+         keep their size on a narrower phone, so "Read Reviews" slid onto the
+         photo's trees, and at 320 under the footer wave (matching/LEDGER.md
+         2026-12-30). -->
     <!-- `.fiji-section{height:20rem;margin-bottom:-10%}` with a `height:70vw`
          override at <=767. Against the stepped root that is 640px across
          769-991 and 800px at >=993 — the md step was missing, so the band ran
@@ -168,7 +171,7 @@
          -144/-83/-60/-39 at 1440/834/600/390 in one declaration (the old flat
          -39px was 44px short at 834). -->
     <div
-      class="relative isolate min-h-[70vw] w-full overflow-hidden md:min-h-[640px] lg:min-h-[800px]"
+      class="relative isolate min-h-[max(70vw,273px)] w-full overflow-hidden md:min-h-[640px] lg:min-h-[800px]"
     >
       <HeroBackgroundImage image={backgroundImage ?? {}} preload={false} />
       <!-- White for the top ~18% fading to clear by ~60%, so the heading above
