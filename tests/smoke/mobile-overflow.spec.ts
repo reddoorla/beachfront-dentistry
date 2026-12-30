@@ -26,7 +26,7 @@ import { test, expect, type Page } from "@playwright/test";
 // CLAUDE.md ("`@smoke` is earned") keeps out of the gate. It runs with
 // `pnpm test:scaffold` / `pnpm test:e2e`.
 
-// One page per template, the list tests/a11y/pages.spec.ts and
+// One page per template (plus the two long-worded titles), the list tests/a11y/pages.spec.ts and
 // mobile-ux.spec.ts audit (tests/smoke/routes.ts holds only `/`).
 const ROUTES = [
   "/",
@@ -36,6 +36,10 @@ const ROUTES = [
   "/ask-the-doctor",
   "/contact-us",
   "/services/invisalign",
+  // The longest single words in a 56/140px service title: "Reconstruction" ran
+  // off the screen at 320-425 and 992-1091, "Discoloration" at 320-374 (measured at 320 and 360).
+  "/services/full-reconstruction",
+  "/services/tooth-discoloration",
   "/questions/how-to-stop-a-toothache-fast",
   "/team-members/dr-robert-quan",
 ];

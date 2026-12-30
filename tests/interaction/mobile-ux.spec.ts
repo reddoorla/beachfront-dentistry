@@ -34,6 +34,8 @@ test.describe("no page scrolls sideways on a phone", { tag: "@smoke" }, () => {
     "/our-team",
     "/services",
     "/services/teeth-whitening",
+    // The longest word in any title; it ran 35px past a 390 screen.
+    "/services/full-reconstruction",
     "/ask-the-doctor",
     "/questions/bad-breath-cures",
     "/your-first-visit",
