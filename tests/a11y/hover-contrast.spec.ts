@@ -161,6 +161,7 @@ async function photoLoaded(link: Locator) {
 
 // A label on a photograph moves over the picture as the width changes, so those
 // cases run on narrow phones too: at 375 "Read Reviews" sat on trees, 1.16:1.
+// This reads the ground only: the pale footer wave drawn over a label passes.
 for (const { path, name, links, photo, content } of CASES) {
   for (const width of [...(photo ? [320, 360, 375] : []), 390, 900, 1440]) {
     test(

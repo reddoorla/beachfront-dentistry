@@ -1278,7 +1278,7 @@ Usage: recorded in the home base entry for this session (`journal/`, 2026-12-29,
 
 ## 2026-12-30 — The closing beach photo stops shrinking below 390, so "Read Reviews" can be read (into `staging`)
 
-The question left open on 2026-12-29 is answered: the operator took the taller photo. The band was 70vw at every phone width while the two buttons on it keep their size, so below 390 "Read Reviews" slid down the picture onto the trees, and at 320 under the footer wave. One value fixes it, `max(70vw,273px)`: a narrower phone gets the picture a 390 one has. The label went from 1.16:1 at 375 to 4.66:1, and the page grows by at most 32px, at 320.
+The question left open on 2026-12-29 is answered: the operator took the taller photo. The band was 70vw tall, down to about 242px where its content held it, while the two buttons on it keep their size, so below 390 "Read Reviews" slid down the picture onto the trees, and at 320 under the footer wave. One value fixes it, `max(70vw,273px)`: a narrower phone gets the picture a 390 one has. The label went from 1.16:1 at 375 to 4.66:1, and the page grows by at most 32px, at 320.
 
 **A test at one phone width is a test of that width.** The contrast check ran at 390, five pixels above where the trouble began. Labels on a photograph now run at 320, 360 and 375 as well, and all three go red on the old height.
 
